@@ -52,7 +52,9 @@ Faça o commit e o push como você já faz com o site (eu não publico nada). Os
 
 ## Atualizar o app
 
-Mudou o site? Faça o push. O fluxo gera um APK novo (o número da versão sobe sozinho). Baixe, abra e instale **por cima**; seus dados ficam. O app **não atualiza sozinho**: a atualização só chega quando você instala o APK novo.
+Mudou o site? Faça o push. O fluxo gera um APK novo (o número da versão sobe sozinho). No app, o botão **Verificar atualização** (e o aviso que aparece sozinho) consulta a release `apk-latest` do GitHub; se houver versão maior, **Atualizar** abre o download do APK no navegador do celular. Abra o arquivo baixado e instale **por cima**; seus dados ficam. O Android sempre pede a confirmação da instalação: não dá para instalar sem você tocar.
+
+Precisa de internet e do repositório **público** (a consulta é anônima).
 
 ## O que muda em relação ao app instalado pelo Chrome
 

@@ -54,6 +54,9 @@ jobs:
 
       - name: Site dentro do app
         run: python3 scripts/copiar_site.py
+        env:
+          REPO: ${{ github.repository }}
+          VERSION_CODE: ${{ github.run_number }}
 
       - name: Gerar o projeto Android
         run: |

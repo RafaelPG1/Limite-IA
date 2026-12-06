@@ -5,6 +5,10 @@
  * Como funciona: versao.js guarda o número da versão. Aqui o site busca esse arquivo de novo
  * (ignorando qualquer cópia guardada) ao abrir, a cada 5 minutos e quando você volta para o app.
  * Se o número publicado for diferente do que está rodando, aparece o aviso "Há uma versão nova".
+ *
+ * No app Android (APK) o site vem de dentro do APK, então esse arquivo nunca muda. Lá (window.REGISTROS_APK,
+ * criado no build por copiar_site.py) a conferência é na release "apk-latest" do GitHub, e "Atualizar" abre o
+ * download do APK novo no navegador do celular.
  */
 (function () {
   'use strict';
@@ -15,9 +19,11 @@
   const botaoVerificar = document.getElementById('versao-verificar');
   const resposta = document.getElementById('versao-resposta');
   if (!atual || !aviso) return;
-  if (rotulo) rotulo.textContent = atual;
+  const apk = window.REGISTROS_APK;
+  if (apk) aviso.querySelector('span').textContent = 'Há uma versão nova do app.';
+  if (rotulo) rotulo.textContent = apk ? atual + ' · app 1.0.' + apk.versao : atual;
   // Aberto direto do computador (arquivo), não há servidor para consultar.
-  if (!/^https?:$/.test(window.location.protocol)) { if (botaoVerificar) botaoVerificar.hidden = true; return; }
+  if (!apk && !/^https?:$/.test(window.location.protocol)) { if (botaoVerificar) botaoVerificar.hidden = true; return; }
 
   let mensagemTimer = null;
   function dizer(texto) {
@@ -25,6 +31,20 @@
     resposta.textContent = texto;
     clearTimeout(mensagemTimer);
     if (texto) mensagemTimer = setTimeout(function () { resposta.textContent = ''; }, 6000);
+  }
+
+  let baixar = ''; // endereço do APK novo (só no app Android)
+
+  function buscarRelease() {
+    return fetch('https://api.github.com/repos/' + apk.repo + '/releases/tags/apk-latest', { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
+      .then(function (rel) {
+        const n = /1\.0\.(\d+)/.exec(rel.name || '');
+        const arq = (rel.assets || []).filter(function (a) { return /\.apk$/.test(a.name); })[0];
+        if (!n || !arq) throw new Error('formato');
+        baixar = arq.browser_download_url;
+        return Number(n[1]);
+      });
   }
 
   function buscarPublicada() {
@@ -39,6 +59,7 @@
 
   // Pede ao service worker para conferir também e recarrega; o sw.js busca tudo da rede.
   function atualizarAgora() {
+    if (apk) { if (baixar) window.open(baixar, '_blank'); return; }
     const recarregar = function () { window.location.reload(); };
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistration().then(function (r) { return r ? r.update() : null; }).then(recarregar, recarregar);
@@ -46,10 +67,10 @@
   }
 
   function verificar(manual) {
-    return buscarPublicada().then(function (publicada) {
-      if (publicada !== atual) {
+    return (apk ? buscarRelease() : buscarPublicada()).then(function (publicada) {
+      if (apk ? publicada > apk.versao : publicada !== atual) {
         aviso.hidden = false;
-        if (manual) dizer('Há uma versão nova (' + publicada + ').');
+        if (manual) dizer('Há uma versão nova (' + (apk ? '1.0.' : '') + publicada + ').');
       } else if (manual) {
         dizer('Você já está na versão mais nova.');
       }
