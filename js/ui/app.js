@@ -93,6 +93,7 @@
   function persistir() {
     const ok = armazenamento ? R.salvar(armazenamento, lista) : false;
     el.aviso.hidden = ok;
+    if (window.RegistrosNotificacoes) window.RegistrosNotificacoes.agendar(lista);
   }
 
   function enviarGravar(reg) { if (nuvem) nuvem.gravar(reg); }
@@ -1035,6 +1036,7 @@
   persistir();
   verificarHorarios();
   iniciado = true;
+  if (window.RegistrosNotificacoes) window.RegistrosNotificacoes.agendar(lista);
 
   // Voltou a internet ou o app voltou para a frente: confere de novo o que a bolinha deve mostrar.
   window.addEventListener('online', function () { window.RegistrosApp.reavaliarStatus(); });

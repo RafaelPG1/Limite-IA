@@ -4,3 +4,6 @@ Thumbs.db
 *.log
 *.zip
 *.bak
+chave-apk.base64.txt
+.venv
+.env

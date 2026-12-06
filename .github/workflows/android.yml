@@ -1,0 +1,100 @@
+# Compila o app Android (APK) na nuvem do GitHub e o publica em Releases como "apk-latest".
+# Para instalar: no celular, abra a página Releases do repositório, baixe Registros.apk e instale.
+# Precisa do segredo KEYSTORE_BASE64 (veja docs/android.md). Sem ele o fluxo PARA, para não gerar um app
+# assinado com chave diferente (o Android recusaria instalar por cima).
+name: Compilar APK
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "index.html"
+      - "css/**"
+      - "js/**"
+      - "assets/**"
+      - "android-app/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android SDK (licenças e plataforma)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Dependências
+        run: npm ci
+
+      - name: Site dentro do app
+        run: python3 scripts/copiar_site.py
+
+      - name: Gerar o projeto Android
+        run: |
+          npx cap add android
+          python3 scripts/preparar_android.py
+          npx cap sync android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+
+      # A chave TEM que estar em Settings > Secrets and variables > Actions > aba "Secrets" (não "Variables"), com o nome KEYSTORE_BASE64.
+      - name: Chave de assinatura
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Segredo KEYSTORE_BASE64 ausente. Cadastre-o na aba Secrets (não Variables) em Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          mkdir -p ~/.android
+          echo "$KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+          # Falha aqui se o segredo não for um keystore válido com alias androiddebugkey e senha "android" (o que gerar_chave_apk.py cria).
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey > /tmp/chave.txt
+          FP=$(sed -n 's/^ *SHA256: *//p' /tmp/chave.txt | head -n1)
+          echo "Chave do segredo (SHA-256): $FP"
+          echo "KEYSTORE_SHA256=$FP" >> "$GITHUB_ENV"
+
+      - name: Compilar
+        working-directory: android-app/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      # O APK tem que sair assinado com a chave do segredo (KEYSTORE_SHA256 vem do passo anterior); se for outra, o fluxo falha.
+      - name: Conferir assinatura
+        run: python3 scripts/conferir_assinatura.py android/app/build/outputs/apk/debug/app-debug.apk | tee ../assinatura.txt
+
+      - name: Publicar em Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Registros.apk
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest Registros.apk --target "${{ github.sha }}" \
+            --title "Registros 1.0.${{ github.run_number }}" \
+            --notes "APK do app Android. $(head -n1 ../assinatura.txt)"
