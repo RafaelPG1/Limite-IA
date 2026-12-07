@@ -8,7 +8,7 @@
  *
  * No app Android (APK) o site vem de dentro do APK, então esse arquivo nunca muda. Lá (window.REGISTROS_APK,
  * criado no build por copiar_site.py) a conferência é na release "apk-latest" do GitHub, e "Atualizar" abre o
- * download do APK novo no navegador do celular.
+ * download do APK novo dentro do próprio app (plugin InstalarApk) e abre o instalador do Android, sem sair do app.
  */
 (function () {
   'use strict';
@@ -26,11 +26,11 @@
   if (!apk && !/^https?:$/.test(window.location.protocol)) { if (botaoVerificar) botaoVerificar.hidden = true; return; }
 
   let mensagemTimer = null;
-  function dizer(texto) {
+  function dizer(texto, ms) {
     if (!resposta) return;
     resposta.textContent = texto;
     clearTimeout(mensagemTimer);
-    if (texto) mensagemTimer = setTimeout(function () { resposta.textContent = ''; }, 6000);
+    if (texto) mensagemTimer = setTimeout(function () { resposta.textContent = ''; }, ms || 6000);
   }
 
   let baixar = ''; // endereço do APK novo (só no app Android)
@@ -59,11 +59,35 @@
 
   // Pede ao service worker para conferir também e recarrega; o sw.js busca tudo da rede.
   function atualizarAgora() {
-    if (apk) { if (baixar) window.open(baixar, '_blank'); return; }
+    if (apk) { instalarApk(); return; }
     const recarregar = function () { window.location.reload(); };
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistration().then(function (r) { return r ? r.update() : null; }).then(recarregar, recarregar);
     } else recarregar();
+  }
+
+  // App Android: baixa o APK aqui dentro, mostrando o progresso, e abre o instalador do sistema.
+  let baixando = false;
+  function instalarApk() {
+    const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.InstalarApk;
+    if (!baixar) return;
+    if (!plugin) { window.open(baixar, '_blank'); return; } // APK antigo, sem o plugin: abre o navegador
+    if (baixando) return;
+    baixando = true;
+    botaoAviso.disabled = true;
+    botaoAviso.textContent = 'Baixando…';
+    const fim = function () { baixando = false; botaoAviso.disabled = false; botaoAviso.textContent = 'Atualizar'; };
+    plugin.addListener('progresso', function (e) {
+      botaoAviso.textContent = e.total > 0 ? 'Baixando ' + Math.round((e.recebido / e.total) * 100) + '%' : 'Baixando…';
+    }).then(function (escuta) {
+      plugin.instalar({ url: baixar }).then(fim, function (erro) {
+        fim();
+        const m = erro && erro.message;
+        dizer(m === 'permissao'
+          ? 'Libere "Instalar apps desconhecidos" para o Registros na tela que abriu, volte ao app e toque em Atualizar de novo.'
+          : (m || 'Não foi possível baixar a atualização.'), 15000);
+      }).then(function () { escuta.remove(); });
+    });
   }
 
   function verificar(manual) {

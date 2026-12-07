@@ -3,11 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "description": "App Android (Capacitor) do site Registros, com notificação no horário de cada registro.",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
     "@capacitor/android": "8.6.0",
     "@capacitor/core": "8.6.0",
-    "@capacitor/local-notifications": "8.3.1"
+    "@capacitor/local-notifications": "8.3.1",
+    "registros-instalar": "file:./plugins/registros-instalar"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.0"
