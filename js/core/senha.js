@@ -10,6 +10,7 @@
  *     Firestore não deixam trocar nem apagar). Sem Firebase, vale só neste navegador.
  *   - Guarda só um "hash" (PBKDF2-SHA-256 com sal), nunca a senha em texto.
  *   - Fica logado por 24 horas (do momento do login, não renova sozinho); depois pede de novo.
+ *     Se a pessoa marcar "manter conectado", são 30 dias (também sem renovar).
  *     Essa sessão fica só no aparelho.
  */
 (function (raiz, fabrica) {
@@ -21,6 +22,7 @@
   const CHAVE_CONTA = 'registros:conta';
   const CHAVE_SESSAO = 'registros:sessao';
   const DURACAO_MS = 24 * 60 * 60 * 1000;
+  const DURACAO_LONGA_MS = 30 * DURACAO_MS;
   const MINIMO = 4;
 
   function paraHex(bytes) {
@@ -109,7 +111,10 @@
   // Cria a ÚNICA conta e já entra. Com `gravarNuvem(conta)` (devolve uma promessa de
   // { ok: true } ou { ok: false, erro }) a conta é guardada no Firestore antes de valer;
   // sem ela (modo sem Firebase) fica só neste navegador.
-  function criar(arm, senha, confirmacao, agora, gravarNuvem) {
+  // O valor da sessão é "hora" (24 h) ou "hora:30" (30 dias, `lembrar`).
+  function marcaSessao(agora, lembrar) { return String((agora || new Date()).getTime()) + (lembrar ? ':30' : ''); }
+
+  function criar(arm, senha, confirmacao, agora, gravarNuvem, lembrar) {
     if (!gravarNuvem && existeConta(arm)) return Promise.resolve({ ok: false, erro: 'ja-existe' });
     const erro = validarNova(senha, confirmacao);
     if (erro) return Promise.resolve({ ok: false, erro: erro });
@@ -119,30 +124,31 @@
         if (!res || !res.ok) return { ok: false, erro: (res && res.erro) || 'rede' };
         if (!gravarNuvem && existeConta(arm)) return { ok: false, erro: 'ja-existe' }; // outra aba criou no meio
         if (!guardarConta(arm, nova)) return { ok: false, erro: 'sem-armazenamento' };
-        if (!gravar(arm, CHAVE_SESSAO, String((agora || new Date()).getTime()))) return { ok: false, erro: 'sem-armazenamento' };
+        if (!gravar(arm, CHAVE_SESSAO, marcaSessao(agora, lembrar))) return { ok: false, erro: 'sem-armazenamento' };
         return { ok: true };
       });
     });
   }
 
-  // Confere a senha (contra `alvo`, ou contra a conta guardada aqui); se certa, abre a sessão de 24 h.
-  function entrar(arm, senha, agora, alvo) {
+  // Confere a senha (contra `alvo`, ou contra a conta guardada aqui); se certa, abre a sessão (24 h, ou 30 dias com `lembrar`).
+  function entrar(arm, senha, agora, alvo, lembrar) {
     const c = contaValida(alvo) || conta(arm);
     if (!c || typeof senha !== 'string') return Promise.resolve({ ok: false, erro: 'errada' });
     return resumo(c.sal, senha).then(function (hash) {
       if (hash !== c.hash) return { ok: false, erro: 'errada' };
-      if (!gravar(arm, CHAVE_SESSAO, String((agora || new Date()).getTime()))) return { ok: false, erro: 'sem-armazenamento' };
+      if (!gravar(arm, CHAVE_SESSAO, marcaSessao(agora, lembrar))) return { ok: false, erro: 'sem-armazenamento' };
       return { ok: true };
     });
   }
 
-  // Logado se existe sessão e ainda não passaram 24 h (relógio adiantado/atrasado demais não vale).
+  // Logado se existe sessão e ainda não passou o prazo (24 h, ou 30 dias se marcou "manter conectado"); relógio adiantado/atrasado demais não vale.
   function sessaoValida(arm, agora) {
     if (!existeConta(arm)) return false;
-    const t = Number(ler(arm, CHAVE_SESSAO));
-    if (!isFinite(t) || t <= 0) return false;
+    const partes = String(ler(arm, CHAVE_SESSAO)).split(':');
+    const t = Number(partes[0]);
+    if (!isFinite(t) || t <= 0 || (partes.length > 1 && partes[1] !== '30')) return false;
     const decorrido = (agora || new Date()).getTime() - t;
-    return decorrido >= 0 && decorrido < DURACAO_MS;
+    return decorrido >= 0 && decorrido < (partes.length > 1 ? DURACAO_LONGA_MS : DURACAO_MS);
   }
 
   function sair(arm) {

@@ -63,6 +63,21 @@ test('fica logado por 24 horas contadas do login e depois pede a senha de novo',
   assert.equal(S.sessaoValida(a, em(14, 32)), true);
 });
 
+test('"manter conectado" vale 30 dias, sem renovar; sem marcar continua 24 h', async () => {
+  const a = armazenamentoFalso();
+  await S.criar(a, 'abcd', 'abcd', new Date(2026, 9, 1, 10), null, true);
+  assert.equal(S.sessaoValida(a, new Date(2026, 9, 30, 9, 59)), true, '29 dias e 23h depois ainda vale');
+  assert.equal(S.sessaoValida(a, new Date(2026, 9, 31, 10, 0)), false, '30 dias exatos: venceu');
+  await S.entrar(a, 'abcd', new Date(2026, 9, 1, 10), undefined, false);
+  assert.equal(S.sessaoValida(a, new Date(2026, 9, 2, 10, 0)), false, 'sem marcar: volta a 24 h');
+  await S.entrar(a, 'abcd', new Date(2026, 9, 1, 10), undefined, true);
+  assert.equal(S.sessaoValida(a, new Date(2026, 9, 20, 10, 0)), true);
+  S.sair(a);
+  assert.equal(S.sessaoValida(a, new Date(2026, 9, 2, 10, 0)), false, 'Sair tranca mesmo com 30 dias');
+  a.setItem(S.CHAVE_SESSAO, new Date(2026, 9, 1, 10).getTime() + ':99');
+  assert.equal(S.sessaoValida(a, new Date(2026, 9, 1, 11)), false, 'marca desconhecida não vale');
+});
+
 test('sessão com data no futuro (relógio mexido) ou lixo não vale', async () => {
   const a = armazenamentoFalso();
   await S.criar(a, 'abcd', 'abcd', em(10));

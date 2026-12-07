@@ -20,6 +20,7 @@
   const texto = document.getElementById('senha-texto');
   const campo1 = document.getElementById('senha-1');
   const campo2 = document.getElementById('senha-2');
+  const lembrar = document.getElementById('senha-lembrar');
   const bloco1 = campo1.closest('.campo');
   const bloco2 = document.getElementById('senha-bloco-2');
   const erro = document.getElementById('senha-erro');
@@ -147,8 +148,8 @@
     const agora = new Date();
     const criando = modo === 'criar';
     const pedido = criando
-      ? S.criar(arm, campo1.value, campo2.value, agora, null)
-      : S.entrar(arm, campo1.value, agora, contaNuvem);
+      ? S.criar(arm, campo1.value, campo2.value, agora, null, lembrar.checked)
+      : S.entrar(arm, campo1.value, agora, contaNuvem, lembrar.checked);
     enviar.disabled = true;
     pedido.then(function (res) {
       if (res.ok) { destrancar(); return; }

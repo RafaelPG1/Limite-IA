@@ -60,5 +60,5 @@ Precisa de internet e do repositório **público** (a consulta é anônima).
 
 - O app Android tem armazenamento próprio. O histórico do aparelho e as anotações que estavam só no Chrome **não vêm junto**. Registros e anotações sincronizados pelo Firebase aparecem normalmente depois de entrar com a senha.
 - A senha pede de novo na primeira vez.
-- O ícone do app é o padrão do Capacitor. Trocar por um ícone seu é uma etapa à parte (ferramenta `@capacitor/assets`), que não está feita.
+- O ícone do app é o **mesmo do site**: o fluxo usa `assets/icons/icone-512.png` e `assets/icons/icone-512-maskable.png` do repositório (o script `android-app/scripts/icone_android.py` gera todos os tamanhos). Se esses arquivos não existirem, o app fica com o ícone padrão do Capacitor, e o fluxo avisa. Para trocar o ícone, troque esses dois arquivos e faça o push; o ícone novo só aparece depois de instalar o APK novo, e alguns celulares precisam de uns minutos para atualizar o ícone na tela inicial.
 - O app não é iPhone: só Android.

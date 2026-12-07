@@ -845,6 +845,7 @@ html.bloqueado .pagina { visibility: hidden; }
   inset: 0;
   z-index: 100;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 1rem;
   background: var(--fundo);
@@ -865,6 +866,8 @@ html.bloqueado .pagina { visibility: hidden; }
 .cartao-senha h2 { margin: 0; font-family: var(--fonte-titulo); font-size: 1.625rem; font-weight: 700; letter-spacing: -0.03em; }
 .senha-texto { margin: 0; color: var(--tinta-2); line-height: 1.5; font-size: 0.9375rem; }
 .cartao-senha .botao { width: 100%; }
+.senha-lembrar { display: flex; align-items: center; white-space: normal; min-width: 0; overflow-wrap: anywhere; gap: 0.625rem; color: var(--tinta-2); font-size: 0.875rem; line-height: 1.4; cursor: pointer; }
+.senha-lembrar input { width: 1.125rem; height: 1.125rem; margin: 0; flex: none; accent-color: var(--tinta); }
 .cartao-senha .campo[hidden] { display: none; }
 
 /* ---------- Anotações ---------- */

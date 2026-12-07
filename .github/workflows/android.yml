@@ -67,6 +67,12 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: 1.0.${{ github.run_number }}
 
+      - name: Ícone do app (o mesmo do site)
+        run: |
+          python3 -m venv "$HOME/venv"
+          "$HOME/venv/bin/pip" install --quiet pillow
+          "$HOME/venv/bin/python" scripts/icone_android.py
+
       # A chave TEM que estar em Settings > Secrets and variables > Actions > aba "Secrets" (não "Variables"), com o nome KEYSTORE_BASE64.
       - name: Chave de assinatura
         env:
