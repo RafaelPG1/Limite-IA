@@ -191,6 +191,47 @@
     return { ok: true, lista: nova, registro: registro };
   }
 
+  /*
+   * Edição em lote: muda só o HORÁRIO e/ou o ESTADO de vários registros de uma vez.
+   *  m.horario        novo horário (vazio = não mexe);
+   *  m.dia            quando há novo horário: 'proximo' (padrão: próxima vez em que ele acontece),
+   *                   'manter' (cada registro fica com o dia que já tinha) ou 'outro' (o dia de m.data);
+   *  m.estado         novo estado (vazio = não mexe);  m.limparEstado: true esvazia o estado.
+   * Nome, projeto e observação nunca mudam. Tudo ou nada: se algo for inválido, nenhum registro muda.
+   * Devolve { ok, lista, registros } (registros = só os que de fato mudaram) ou { ok:false, erros }.
+   */
+  function editarVarios(lista, ids, m, agora) {
+    const alvo = lista.filter(function (r) { return ids.indexOf(r.id) !== -1; });
+    if (!alvo.length) return { ok: false, erros: ['nenhum-selecionado'] };
+    m = m || {};
+    const cru = typeof m.horario === 'string' ? m.horario.trim() : '';
+    const horario = cru ? normalizarHorario(cru) : '';
+    if (cru && !horario) return { ok: false, erros: ['horario-invalido'] };
+    const estado = typeof m.estado === 'string' ? texto(m.estado) : '';
+    if (!horario && !estado && !m.limparEstado) return { ok: false, erros: ['nada-a-mudar'] };
+    let dataFixa = '';
+    if (horario && m.dia === 'outro') {
+      dataFixa = normalizarData(typeof m.data === 'string' ? m.data : '', agora);
+      if (!dataFixa) return { ok: false, erros: ['data-invalida'] };
+    }
+    let nova = lista;
+    const mudados = [];
+    alvo.forEach(function (r) {
+      const dados = {
+        nome: r.nome, projeto: r.projeto, obs: r.obs,
+        horario: horario || r.horario,
+        data: !horario ? r.data : m.dia === 'manter' ? r.data : m.dia === 'outro' ? dataFixa : proximaData(horario, agora),
+        estado: m.limparEstado ? '' : estado || r.estado,
+      };
+      const res = editarRegistro(nova, r.id, dados, agora);
+      if (!res.ok) return;
+      nova = res.lista;
+      const igual = ['horario', 'data', 'estado'].every(function (k) { return res.registro[k] === r[k]; });
+      if (!igual) mudados.push(res.registro);
+    });
+    return { ok: true, lista: nova, registros: mudados };
+  }
+
   function removerRegistro(lista, id) {
     const indice = lista.findIndex(function (r) { return r.id === id; });
     if (indice === -1) return { lista: lista, removido: null, indice: -1 };
@@ -399,6 +440,7 @@
     erros: erros,
     criarRegistro: criarRegistro,
     editarRegistro: editarRegistro,
+    editarVarios: editarVarios,
     removerRegistro: removerRegistro,
     restaurarRegistro: restaurarRegistro,
     horarioAtingido: horarioAtingido,

@@ -45,6 +45,12 @@
     syncTexto: document.getElementById('sync-texto'),
     msg: document.getElementById('msg'),
     barraOrdem: document.getElementById('barra-ordem'),
+    modoSelecao: document.getElementById('modo-selecao'),
+    barraSel: document.getElementById('barra-selecao'),
+    selContagem: document.getElementById('sel-contagem'),
+    selTodos: document.getElementById('sel-todos'),
+    selEditar: document.getElementById('sel-editar'),
+    selSair: document.getElementById('sel-sair'),
     abrirHist: document.getElementById('abrir-historico'),
     hist: document.getElementById('historico'),
     histFechar: document.getElementById('hist-fechar'),
@@ -59,6 +65,8 @@
     confCancelar: document.getElementById('conf-cancelar'),
     confApagar: document.getElementById('conf-apagar'),
   };
+
+  const selecionados = new Set(); // ids marcados na edição em lote
 
   let armazenamento = null;
   try { armazenamento = window.localStorage; } catch (e) { armazenamento = null; }
@@ -145,6 +153,10 @@
   function celulaNome(valor, obs) {
     const td = celula('nome', 'Nome');
     const pessoa = criar('div', 'pessoa');
+    const caixa = criar('input', 'sel-caixa');
+    caixa.type = 'checkbox';
+    caixa.setAttribute('aria-label', 'Selecionar ' + valor);
+    pessoa.appendChild(caixa);
     const avatar = criar('span', 'avatar', Array.from(valor)[0].toUpperCase());
     avatar.setAttribute('aria-hidden', 'true');
     avatar.style.setProperty('--matiz', String(matiz(valor.toLowerCase())));
@@ -188,6 +200,7 @@
     if (tipoEst) tr.classList.add('estado-' + tipoEst); // cor de fundo da linha: LIVRE (verde) ou OK (azul)
 
     tr.appendChild(celulaNome(reg.nome, reg.obs));
+    if (selecionados.has(reg.id)) { tr.classList.add('selecionado'); tr.querySelector('.sel-caixa').checked = true; }
     tr.appendChild(celulaTexto('projeto', 'Projeto', reg.projeto));
 
     // Horário em cima; a data (quando existe) vai pequena logo abaixo.
@@ -914,6 +927,135 @@
     if (!tr || ev.target.tagName !== 'INPUT') return;
     if (ev.key === 'Enter') { ev.preventDefault(); salvarEdicao(tr); }
     if (ev.key === 'Escape') { ev.preventDefault(); cancelarEdicao(tr); }
+  });
+
+  /* ---------- Edição em lote (só horário e estado) ---------- */
+  function atualizarBarraSelecao() {
+    const n = selecionados.size;
+    el.selContagem.textContent = n === 1 ? '1 selecionado' : n + ' selecionados';
+    el.selEditar.disabled = n === 0;
+    el.selTodos.textContent = n > 0 && n === lista.length ? 'Nenhum' : 'Todos';
+  }
+
+  function marcar(tr, marcado) {
+    if (marcado) selecionados.add(tr.dataset.id); else selecionados.delete(tr.dataset.id);
+    tr.classList.toggle('selecionado', marcado);
+    const c = tr.querySelector('.sel-caixa'); if (c) c.checked = marcado;
+    atualizarBarraSelecao();
+  }
+
+  function definirModoSelecao(ligado) {
+    document.body.classList.toggle('modo-selecao', ligado);
+    el.modoSelecao.setAttribute('aria-pressed', String(ligado));
+    el.barraSel.hidden = !ligado;
+    if (!ligado) {
+      selecionados.clear();
+      Array.prototype.forEach.call(el.corpo.children, function (tr) {
+        tr.classList.remove('selecionado');
+        const c = tr.querySelector('.sel-caixa'); if (c) c.checked = false;
+      });
+    }
+    atualizarBarraSelecao();
+  }
+
+  el.modoSelecao.addEventListener('click', function () { definirModoSelecao(!document.body.classList.contains('modo-selecao')); });
+  el.selSair.addEventListener('click', function () { definirModoSelecao(false); el.modoSelecao.focus(); });
+  el.selTodos.addEventListener('click', function () {
+    const todos = selecionados.size !== lista.length;
+    Array.prototype.forEach.call(el.corpo.children, function (tr) { if (tr.dataset.id) marcar(tr, todos); });
+  });
+  // A caixa ou a linha inteira (fora dos botões e campos) marca e desmarca.
+  el.corpo.addEventListener('click', function (ev) {
+    if (!document.body.classList.contains('modo-selecao') || ev.target.closest('button, a')) return;
+    const tr = ev.target.closest('tr');
+    if (!tr || !tr.dataset.id || tr.classList.contains('editando')) return;
+    if (ev.target.classList.contains('sel-caixa')) marcar(tr, ev.target.checked);
+    else marcar(tr, !selecionados.has(tr.dataset.id));
+  });
+
+  const lote = {
+    dlg: document.getElementById('editar-varios'),
+    form: document.getElementById('ev-form'),
+    texto: document.getElementById('ev-texto'),
+    horario: document.getElementById('ev-horario'),
+    dia: document.getElementById('ev-dia'),
+    diaProximo: document.getElementById('ev-dia-proximo'),
+    data: document.getElementById('ev-data'),
+    estado: document.getElementById('ev-estado'),
+    limpar: document.getElementById('ev-limpar'),
+    erro: document.getElementById('ev-erro'),
+  };
+  const MSG_LOTE = {
+    'horario-invalido': 'Horário inválido. Use 19 ou 19:30.',
+    'data-invalida': 'Dia inválido. Use 27 ou 27/10.',
+    'nada-a-mudar': 'Preencha o novo horário e/ou o novo estado.',
+    'nenhum-selecionado': 'Nenhum registro selecionado.',
+  };
+
+  function escolhaDia() { const r = lote.form.querySelector('input[name="ev-dia"]:checked'); return r ? r.value : 'proximo'; }
+
+  // O bloco "Em que dia?" só aparece quando há um horário válido digitado.
+  function atualizarDiaLote() {
+    const h = R.normalizarHorario(lote.horario.value);
+    lote.dia.hidden = !h;
+    if (h) {
+      const agora = new Date();
+      lote.diaProximo.textContent = 'Próxima vez que ' + h + ' acontece (dia ' + R.dataParaTela(R.proximaData(h, agora), agora) + ')';
+    }
+  }
+
+  function abrirLote() {
+    if (!selecionados.size) return;
+    lote.form.reset();
+    lote.erro.hidden = true;
+    lote.estado.disabled = false;
+    lote.texto.textContent = 'Vale para ' + (selecionados.size === 1 ? '1 registro' : selecionados.size + ' registros') +
+      '. Só o horário e o estado mudam; o resto fica como está.';
+    atualizarDiaLote();
+    if (typeof lote.dlg.showModal === 'function') lote.dlg.showModal(); else lote.dlg.setAttribute('open', '');
+    lote.horario.focus();
+  }
+
+  function fecharLote() {
+    if (typeof lote.dlg.close === 'function') lote.dlg.close(); else lote.dlg.removeAttribute('open');
+  }
+
+  el.selEditar.addEventListener('click', abrirLote);
+  document.getElementById('ev-cancelar').addEventListener('click', fecharLote);
+  lote.horario.addEventListener('input', atualizarDiaLote);
+  lote.data.addEventListener('input', function () { lote.form.querySelector('input[name="ev-dia"][value="outro"]').checked = true; });
+  lote.limpar.addEventListener('change', function () { lote.estado.disabled = lote.limpar.checked; if (lote.limpar.checked) lote.estado.value = ''; });
+
+  lote.form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const agora = new Date();
+    const antes = new Map(lista.map(function (r) { return [r.id, r]; }));
+    const res = R.editarVarios(lista, Array.from(selecionados), {
+      horario: lote.horario.value, dia: escolhaDia(), data: lote.data.value, estado: lote.estado.value, limparEstado: lote.limpar.checked,
+    }, agora);
+    if (!res.ok) {
+      lote.erro.textContent = MSG_LOTE[res.erros[0]] || 'Não foi possível aplicar.';
+      lote.erro.hidden = false;
+      return;
+    }
+    lista = res.lista;
+    persistir();
+    res.registros.forEach(function (reg) {
+      enviarGravar(reg);
+      const antigo = antes.get(reg.id);
+      const mudancas = H ? H.diferencas(antigo, reg) : [];
+      if (mudancas.length) registrar('editado', reg, mudancas);
+      if (!antigo || antigo.horario !== reg.horario || antigo.data !== reg.data) jaAtingido.set(reg.id, false);
+      const tr = Array.prototype.find.call(el.corpo.children, function (t) { return t.dataset.id === reg.id; });
+      if (tr) tr.replaceWith(montarLinha(reg)); // aplicarLista só reposiciona: a linha mudada é refeita aqui
+    });
+    fecharLote();
+    definirModoSelecao(false);
+    aplicarLista(ordenarLista(lista));
+    atualizarResumo(new Date());
+    mensagem(res.registros.length === 0 ? 'Nada mudou: os registros já estavam assim.'
+      : res.registros.length === 1 ? '1 registro atualizado.' : res.registros.length + ' registros atualizados.');
+    el.modoSelecao.focus();
   });
 
   /* ---------- Desfazer exclusão ---------- */

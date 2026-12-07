@@ -525,3 +525,48 @@ test('tempo restante: só enquanto o horário não chegou; formato legível', ()
   assert.equal(R.formatarRestante(0), '');
   assert.equal(R.tempoRestante('00:00', agora, '2026-10-30'), (3 * 3600 + 43 * 60) * 1000);
 });
+
+test('edição em lote: muda só horário e estado dos selecionados, nada mais', () => {
+  const agora = hoje(10, 0);
+  let lista = [];
+  const novoId = contador();
+  ['Ana', 'Beto', 'Caio'].forEach((n, i) => {
+    lista = lista.concat(R.criarRegistro({ nome: n, projeto: 'P' + i, horario: '08:00', data: '27/10', obs: 'o' + i }, novoId, agora, lista).registro);
+  });
+  const ids = [lista[0].id, lista[1].id];
+  const r = R.editarVarios(lista, ids, { horario: '19', estado: 'livre' }, agora);
+  assert.equal(r.ok, true);
+  assert.equal(r.registros.length, 2);
+  const [a, b, c] = r.lista;
+  assert.deepEqual([a.horario, b.horario, c.horario], ['19:00', '19:00', '08:00'], 'o terceiro não foi selecionado');
+  assert.deepEqual([a.estado, b.estado, c.estado], ['LIVRE', 'LIVRE', ''], 'estado normalizado');
+  assert.deepEqual([a.data, b.data], ['2026-10-27', '2026-10-27'], 'dia padrão: próxima vez que 19:00 acontece');
+  assert.deepEqual([a.nome, a.projeto, a.obs, b.nome, b.projeto, b.obs], ['Ana', 'P0', 'o0', 'Beto', 'P1', 'o1'], 'nome, projeto e obs intactos');
+  assert.equal(lista[0].horario, '08:00', 'a lista original não muda');
+});
+
+test('edição em lote: dia manter / outro dia / só estado / limpar estado', () => {
+  const agora = hoje(10, 0);
+  const base = R.criarRegistro({ nome: 'Ana', horario: '08:00', data: '25/10', estado: 'OK' }, contador(), agora, []).registro;
+  const id = [base.id];
+  const manter = R.editarVarios([base], id, { horario: '9', dia: 'manter' }, agora);
+  assert.deepEqual([manter.lista[0].horario, manter.lista[0].data], ['09:00', '2026-10-25']);
+  const proximo = R.editarVarios([base], id, { horario: '9' }, agora); // 09:00 já passou hoje -> amanhã
+  assert.equal(proximo.lista[0].data, '2026-10-28');
+  const outro = R.editarVarios([base], id, { horario: '9', dia: 'outro', data: '30/10' }, agora);
+  assert.equal(outro.lista[0].data, '2026-10-30');
+  const soEstado = R.editarVarios([base], id, { estado: 'Em uso' }, agora);
+  assert.deepEqual([soEstado.lista[0].horario, soEstado.lista[0].data, soEstado.lista[0].estado], ['08:00', '2026-10-25', 'Em uso']);
+  const limpar = R.editarVarios([base], id, { limparEstado: true }, agora);
+  assert.equal(limpar.lista[0].estado, '');
+  assert.equal(R.editarVarios([base], id, { estado: 'OK' }, agora).registros.length, 0, 'sem mudança real: nada alterado');
+});
+
+test('edição em lote: entradas inválidas não mudam nada', () => {
+  const agora = hoje(10, 0);
+  const a = R.criarRegistro({ nome: 'Ana' }, contador(), agora, []).registro;
+  assert.deepEqual(R.editarVarios([a], [a.id], { horario: '25' }, agora).erros, ['horario-invalido']);
+  assert.deepEqual(R.editarVarios([a], [a.id], {}, agora).erros, ['nada-a-mudar']);
+  assert.deepEqual(R.editarVarios([a], [], { estado: 'OK' }, agora).erros, ['nenhum-selecionado']);
+  assert.deepEqual(R.editarVarios([a], [a.id], { horario: '9', dia: 'outro', data: 'xx' }, agora).erros, ['data-invalida']);
+});

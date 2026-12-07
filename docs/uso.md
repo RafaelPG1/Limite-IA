@@ -36,6 +36,15 @@
   - **Limites:** é só uma trava. Quem lê o Firestore enxerga o hash (senha fraca se descobre por tentativa), quem usa as ferramentas do navegador consegue passar, e os registros no Firebase continuam sem proteção.
   - Se o navegador não permitir guardar dados (modo privado, por exemplo), o site abre sem senha, porque não há onde guardar a sessão.
 
+## Editar vários de uma vez
+
+1. Toque em **Editar vários**. Aparece uma caixa em cada registro.
+2. Marque os registros (na caixa ou tocando na linha). **Todos** marca tudo.
+3. Toque em **Editar horário e estado**.
+4. Preencha só o que quer mudar. Vazio = não muda. Só horário e estado mudam; nome, projeto e observações ficam como estão.
+5. Com horário novo, escolha o dia: próxima vez que o horário acontece, manter o dia de cada um, ou outro dia.
+6. Para apagar o estado de todos, marque **Esvaziar o estado de todos**.
+
 ## Anotações (por registro)
 
 Cada linha tem, na coluna **Ações**, o botão **Anotações** (com um número quando já existem anotações daquele Nome). Ele abre a janela "Anotações de {Nome}": só texto (até 200 mil letras por anotação, com quebras de linha).

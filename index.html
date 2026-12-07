@@ -105,6 +105,7 @@
           <button type="button" class="segmento" data-ordem="horario" aria-pressed="true">Horário</button>
           <button type="button" class="segmento" data-ordem="nome" aria-pressed="false">Nome</button>
         </div>
+        <button type="button" id="modo-selecao" class="botao botao-sutil" aria-pressed="false">Editar vários</button>
       </div>
       <div id="tabela-caixa" class="tabela-caixa" hidden>
         <table>
@@ -233,6 +234,43 @@
       <button type="button" id="exc-cancelar" class="botao botao-sutil">Cancelar</button>
       <button type="button" id="exc-confirmar" class="botao botao-perigo-cheio">Excluir</button>
     </div>
+  </dialog>
+
+  <div id="barra-selecao" class="barra-selecao" role="region" aria-label="Edição em lote" hidden>
+    <span id="sel-contagem" class="sel-contagem" aria-live="polite">0 selecionados</span>
+    <button type="button" id="sel-todos" class="botao botao-sutil">Todos</button>
+    <button type="button" id="sel-editar" class="botao botao-primario" disabled>Editar horário e estado</button>
+    <button type="button" id="sel-sair" class="botao botao-sutil">Cancelar</button>
+  </div>
+
+  <dialog id="editar-varios" class="modal modal-pequeno" aria-labelledby="ev-titulo" aria-describedby="ev-texto">
+    <form id="ev-form" novalidate>
+      <div class="modal-topo"><h2 id="ev-titulo">Editar vários</h2></div>
+      <p id="ev-texto" class="conf-texto ev-texto"></p>
+      <div class="ev-campos">
+        <div class="campo">
+          <label for="ev-horario">Novo horário <span class="opcional">(vazio = não muda)</span></label>
+          <input id="ev-horario" name="horario" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="19 ou 19:30" data-mascara="hora">
+        </div>
+        <fieldset id="ev-dia" class="ev-dia" hidden>
+          <legend>Em que dia vale o novo horário?</legend>
+          <label><input type="radio" name="ev-dia" value="proximo" checked> <span id="ev-dia-proximo"></span></label>
+          <label><input type="radio" name="ev-dia" value="manter"> Manter o dia que cada um já tem</label>
+          <label><input type="radio" name="ev-dia" value="outro"> Outro dia:
+            <input id="ev-data" name="data" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="27 ou 27/10" data-mascara="data" aria-label="Outro dia"></label>
+        </fieldset>
+        <div class="campo">
+          <label for="ev-estado">Novo estado <span class="opcional">(vazio = não muda)</span></label>
+          <input id="ev-estado" name="estado" type="text" maxlength="80" autocomplete="off">
+          <label class="ev-limpar"><input type="checkbox" id="ev-limpar"> Esvaziar o estado de todos</label>
+        </div>
+        <p id="ev-erro" class="erro" role="alert" hidden></p>
+      </div>
+      <div class="modal-rodape modal-rodape-direita">
+        <button type="button" id="ev-cancelar" class="botao botao-sutil">Cancelar</button>
+        <button type="submit" id="ev-aplicar" class="botao botao-primario">Aplicar</button>
+      </div>
+    </form>
   </dialog>
 
   <dialog id="escolher-dia" class="modal modal-pequeno" aria-labelledby="dia-titulo" aria-describedby="dia-texto">
