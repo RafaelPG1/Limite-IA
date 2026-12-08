@@ -1,4 +1,4 @@
 node_modules/
-android/
-www/
+/android/
+/www/
 chave-apk.base64.txt

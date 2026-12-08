@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Necessária para abrir o instalador com o APK da atualização (o Android ainda pede a confirmação do usuário). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <application>
+        <provider
+            android:name="com.registros.instalar.ApkFileProvider"
+            android:authorities="${applicationId}.registrosfp"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/registros_file_paths" />
+        </provider>
+    </application>
+</manifest>
