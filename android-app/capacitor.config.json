@@ -2,7 +2,7 @@
   "appId": "com.registros.app",
   "appName": "Registros",
   "webDir": "www",
-  "backgroundColor": "#13151a",
+  "backgroundColor": "#0e1020",
   "server": { "androidScheme": "https" },
   "android": { "allowMixedContent": false }
 }

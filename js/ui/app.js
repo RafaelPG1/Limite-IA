@@ -24,9 +24,9 @@
     relogio: document.getElementById('relogio'),
     segundos: document.getElementById('segundos'),
     data: document.getElementById('data'),
-    resumo: document.getElementById('resumo'),
-    resTotal: document.getElementById('res-total'),
-    resAtingidos: document.getElementById('res-atingidos'),
+    filtros: document.getElementById('filtros'),
+    novoCaixa: document.getElementById('novo-caixa'),
+    abrirNovo: document.getElementById('abrir-novo'),
     aviso: document.getElementById('aviso'),
     form: document.getElementById('form-novo'),
     nome: document.getElementById('novo-nome'),
@@ -163,9 +163,15 @@
     pessoa.appendChild(avatar);
     const bloco = criar('div', 'nome-bloco');
     bloco.appendChild(criar('span', 'nome-texto', valor));
-    if (obs) bloco.appendChild(criar('span', 'obs-texto', obs)); // sem observação, nada aparece
     pessoa.appendChild(bloco);
     td.appendChild(pessoa);
+    return td;
+  }
+
+  // Observações ganham coluna própria; sem observação a célula fica vazia (nada aparece).
+  function celulaObs(valor) {
+    const td = celula('obs', 'Observações');
+    if (valor) td.appendChild(criar('span', 'obs-texto', valor));
     return td;
   }
 
@@ -217,6 +223,10 @@
         grupoHora.appendChild(selo);
         grupoHora.appendChild(criar('span', 'faltam'));
         bloco.appendChild(grupoHora);
+        const barra = criar('div', 'barra');
+        barra.setAttribute('aria-hidden', 'true');
+        barra.appendChild(criar('i'));
+        bloco.appendChild(barra);
       }
       if (reg.data) bloco.appendChild(criar('span', 'data-texto', R.dataParaTela(reg.data, new Date())));
       tdHorario.appendChild(bloco);
@@ -227,6 +237,7 @@
     tr.appendChild(tdHorario);
 
     tr.appendChild(celulaEstado(reg.estado));
+    tr.appendChild(celulaObs(reg.obs));
 
     const tdAcoes = celula('acoes', 'Ações');
     const grupo = criar('div', 'acoes-grupo');
@@ -324,7 +335,6 @@
     inputNome.autocapitalize = 'sentences';
     pilhaNome.appendChild(comRotulo('Nome', false, inputNome));
     pilhaNome.appendChild(mensagemErro('nome'));
-    pilhaNome.appendChild(comRotulo('Observações', true, entradaTexto('obs', reg.obs, R.LIMITE_OBS, '')));
     tdNome.appendChild(pilhaNome);
     tr.appendChild(tdNome);
 
@@ -343,6 +353,10 @@
     const tdEstado = celula('estado', 'Estado');
     tdEstado.appendChild(comRotulo('Estado', true, entradaTexto('estado', reg.estado, R.LIMITE, '')));
     tr.appendChild(tdEstado);
+
+    const tdObs = celula('obs', 'Observações');
+    tdObs.appendChild(comRotulo('Observações', true, entradaTexto('obs', reg.obs, R.LIMITE_OBS, '')));
+    tr.appendChild(tdObs);
 
     const tdAcoes = celula('acoes', 'Ações');
     const grupo = criar('div', 'acoes-grupo');
@@ -371,8 +385,16 @@
   function atualizarFaltam(tr, reg, agora) {
     const el2 = tr.querySelector('.faltam');
     if (!el2) return;
-    const texto = R.formatarRestante(R.tempoRestante(reg.horario, agora, reg.data));
+    const restante = R.tempoRestante(reg.horario, agora, reg.data);
+    const texto = R.formatarRestante(restante);
     if (el2.textContent !== texto) el2.textContent = texto;
+    // Barra: enche conforme o horário se aproxima (janela de 24 h); cheia quando chega.
+    const barra = tr.querySelector('.barra > i');
+    if (barra) {
+      const pct = restante === null ? 100 : Math.round(100 * Math.max(0, Math.min(1, 1 - restante / 86400000)));
+      const w = pct + '%';
+      if (barra.style.width !== w) barra.style.width = w;
+    }
   }
 
   function iguais(a, b) {
@@ -416,6 +438,7 @@
     el.vazio.hidden = !vazia;
     el.caixa.hidden = vazia;
     el.barraOrdem.hidden = vazia;
+    if (vazia && !el.novoCaixa.classList.contains('aberto')) abrirFormNovo(true); // sem registros, o formulário já aparece
     atualizarResumo(new Date());
   }
 
@@ -423,15 +446,55 @@
     return n + ' ' + (n === 1 ? singular : pluralTxt);
   }
 
+  /* ---------- Filtro por estado (Todos / Livre / OK / Atingido) ---------- */
+  let filtro = 'todos';
+
+  function passaFiltro(reg, agora) {
+    if (filtro === 'todos') return true;
+    if (filtro === 'atingido') return R.horarioAtingido(reg.horario, agora, reg.data);
+    return R.tipoEstado(reg.estado) === filtro;
+  }
+
   function atualizarResumo(agora) {
     const total = lista.length;
-    el.resumo.hidden = total === 0;
+    el.filtros.hidden = total === 0;
     if (total === 0) return;
-    const atingidos = lista.filter(function (r) { return R.horarioAtingido(r.horario, agora, r.data); }).length;
-    el.resTotal.textContent = plural(total, 'registro', 'registros');
-    el.resAtingidos.hidden = atingidos === 0;
-    el.resAtingidos.textContent = atingidos === 1 ? '1 no horário' : atingidos + ' no horário';
+    const cont = { todos: total, livre: 0, ok: 0, atingido: 0 };
+    lista.forEach(function (r) {
+      const t = R.tipoEstado(r.estado);
+      if (t === 'livre') cont.livre++;
+      else if (t === 'ok') cont.ok++;
+      if (R.horarioAtingido(r.horario, agora, r.data)) cont.atingido++;
+    });
+    Object.keys(cont).forEach(function (k) {
+      const b = document.getElementById('f-' + k);
+      if (b && b.textContent !== String(cont[k])) b.textContent = String(cont[k]);
+    });
+    Array.prototype.forEach.call(el.filtros.querySelectorAll('button[data-filtro]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.filtro === filtro));
+    });
+    // Esconde as linhas que não combinam (a que está em edição fica sempre à vista).
+    Array.prototype.forEach.call(el.corpo.children, function (tr) {
+      const reg = achar(tr.dataset.id);
+      tr.hidden = !!reg && !tr.classList.contains('editando') && !passaFiltro(reg, agora);
+    });
   }
+
+  el.filtros.addEventListener('click', function (ev) {
+    const b = ev.target.closest('button[data-filtro]');
+    if (!b) return;
+    filtro = b.dataset.filtro;
+    atualizarResumo(new Date());
+  });
+
+  /* ---------- Novo registro: o formulário abre e fecha pelo botão ---------- */
+  function abrirFormNovo(abrir) {
+    el.novoCaixa.classList.toggle('aberto', abrir);
+    if (abrir) el.novoCaixa.removeAttribute('inert'); else el.novoCaixa.setAttribute('inert', '');
+    el.abrirNovo.setAttribute('aria-expanded', String(abrir));
+    if (abrir) setTimeout(function () { el.nome.focus(); }, 120);
+  }
+  el.abrirNovo.addEventListener('click', function () { abrirFormNovo(!el.novoCaixa.classList.contains('aberto')); });
 
   /* ---------- Ordenar por horário ou por nome ---------- */
   function mostrarModoOrdem() {
@@ -703,6 +766,7 @@
     res.registro.ordem = proximaOrdem();
     registrarNovo(res.registro);
     el.form.reset();
+    filtro = 'todos';
     el.nome.focus();
   });
 
@@ -962,7 +1026,7 @@
   el.selSair.addEventListener('click', function () { definirModoSelecao(false); el.modoSelecao.focus(); });
   el.selTodos.addEventListener('click', function () {
     const todos = selecionados.size !== lista.length;
-    Array.prototype.forEach.call(el.corpo.children, function (tr) { if (tr.dataset.id) marcar(tr, todos); });
+    Array.prototype.forEach.call(el.corpo.children, function (tr) { if (tr.dataset.id && !tr.hidden) marcar(tr, todos); });
   });
   // A caixa ou a linha inteira (fora dos botões e campos) marca e desmarca.
   el.corpo.addEventListener('click', function (ev) {
@@ -1012,6 +1076,7 @@
     lote.texto.textContent = 'Vale para ' + (selecionados.size === 1 ? '1 registro' : selecionados.size + ' registros') +
       '. Só o horário e o estado mudam; o resto fica como está.';
     atualizarDiaLote();
+    atualizarAplicar();
     if (typeof lote.dlg.showModal === 'function') lote.dlg.showModal(); else lote.dlg.setAttribute('open', '');
     lote.horario.focus();
   }
@@ -1024,6 +1089,9 @@
   document.getElementById('ev-cancelar').addEventListener('click', fecharLote);
   lote.horario.addEventListener('input', atualizarDiaLote);
   lote.data.addEventListener('input', function () { lote.form.querySelector('input[name="ev-dia"][value="outro"]').checked = true; });
+  // "Aplicar" só liga quando há algo para mudar (horário ou estado ou esvaziar).
+  function atualizarAplicar() { document.getElementById('ev-aplicar').disabled = !(lote.horario.value.trim() || lote.estado.value.trim() || lote.limpar.checked); }
+  [lote.horario, lote.estado, lote.limpar].forEach(function (c) { c.addEventListener('input', atualizarAplicar); c.addEventListener('change', atualizarAplicar); });
   lote.limpar.addEventListener('change', function () { lote.estado.disabled = lote.limpar.checked; if (lote.limpar.checked) lote.estado.value = ''; });
 
   lote.form.addEventListener('submit', function (e) {

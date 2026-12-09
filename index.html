@@ -3,14 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="dark">
   <title>Registros</title>
   <link rel="icon" href="assets/icons/icone.svg" type="image/svg+xml">
   <link rel="icon" href="assets/icons/icone-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/icons/icone-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#f4f5f8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#13151a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0e1020">
   <link rel="stylesheet" href="css/estilo.css">
   <!-- Começa trancado; senha.js/bloqueio.js destrancam se houver sessão válida (evita piscar o conteúdo). -->
   <script>document.documentElement.classList.add('bloqueado');</script>
@@ -36,21 +35,12 @@
 
   <main class="pagina">
     <header class="topo">
-      <div class="titulo">
-        <h1>Registros</h1>
-        <p class="resumo" id="resumo" hidden>
-          <span class="pilula" id="res-total"></span>
-          <span class="pilula pilula-verde" id="res-atingidos" hidden></span>
-        </p>
-        <p class="sync" id="sync" role="status" hidden><span class="sync-ponto" aria-hidden="true"></span><span id="sync-texto"></span></p>
-        <div><button type="button" id="abrir-historico" class="botao botao-contorno" aria-haspopup="dialog">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 105.5-5.5c-1.7 0-3.2.8-4.2 2M2.5 2.8v2.4h2.4M8 5v3.2l2 1.3"/></svg>
-          Histórico
-        </button>
-        <button type="button" id="sair" class="botao botao-contorno" title="Trancar com a senha">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5H3.5v11H6M10 5l3 3-3 3M13 8H6.5"/></svg>
-          Sair
-        </button></div>
+      <div class="marca">
+        <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9h8M8 13h8M8 17h4"/></svg></div>
+        <div class="titulo">
+          <h1>Registros</h1>
+          <p class="sync" id="sync" role="status" hidden><span class="sync-ponto" aria-hidden="true"></span><span id="sync-texto"></span></p>
+        </div>
       </div>
       <div class="relogio-bloco">
         <p class="relogio"><time id="relogio">--:--</time><span id="segundos" class="segundos">:--</span></p>
@@ -58,12 +48,32 @@
       </div>
     </header>
 
+    <div class="filtros-linha">
+      <div class="filtros" id="filtros" role="group" aria-label="Filtrar por estado" hidden>
+        <button type="button" class="filtro" data-filtro="todos" aria-pressed="true"><b id="f-todos">0</b> Todos</button>
+        <button type="button" class="filtro filtro-livre" data-filtro="livre" aria-pressed="false"><i aria-hidden="true"></i><b id="f-livre">0</b> Livre</button>
+        <button type="button" class="filtro filtro-ok" data-filtro="ok" aria-pressed="false"><i aria-hidden="true"></i><b id="f-ok">0</b> OK</button>
+        <button type="button" class="filtro filtro-verde" data-filtro="atingido" aria-pressed="false"><i aria-hidden="true"></i><b id="f-atingido">0</b> Atingido</button>
+      </div>
+      <div class="topo-botoes">
+        <button type="button" id="abrir-historico" class="botao botao-contorno" aria-haspopup="dialog">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 105.5-5.5c-1.7 0-3.2.8-4.2 2M2.5 2.8v2.4h2.4M8 5v3.2l2 1.3"/></svg>
+          Histórico
+        </button>
+        <button type="button" id="sair" class="botao botao-contorno" title="Trancar com a senha">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5H3.5v11H6M10 5l3 3-3 3M13 8H6.5"/></svg>
+          Sair
+        </button>
+      </div>
+    </div>
+
     <p id="aviso" class="aviso" role="alert" hidden>
       Não foi possível salvar neste navegador. Os registros serão perdidos quando você fechar a página.
     </p>
 
     <p id="msg" class="aviso aviso-info" role="status" hidden></p>
 
+    <div id="novo-caixa" class="novo-caixa" inert><div class="novo-miolo">
     <form id="form-novo" class="novo" novalidate>
       <div class="campo campo-nome">
         <label for="novo-nome">Nome</label>
@@ -97,6 +107,7 @@
         Adicionar
       </button>
     </form>
+    </div></div>
 
     <section class="lista" aria-label="Lista de registros">
       <div id="barra-ordem" class="barra-ordem" role="group" aria-label="Ordenar a lista por" hidden>
@@ -105,7 +116,13 @@
           <button type="button" class="segmento" data-ordem="horario" aria-pressed="true">Horário</button>
           <button type="button" class="segmento" data-ordem="nome" aria-pressed="false">Nome</button>
         </div>
-        <button type="button" id="modo-selecao" class="botao botao-sutil" aria-pressed="false">Editar vários</button>
+        <div class="barra-botoes">
+          <button type="button" id="modo-selecao" class="botao botao-contorno" aria-pressed="false">Editar vários</button>
+          <button type="button" id="abrir-novo" class="botao botao-primario" aria-expanded="false" aria-controls="novo-caixa">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+            Novo registro
+          </button>
+        </div>
       </div>
       <div id="tabela-caixa" class="tabela-caixa" hidden>
         <table>
@@ -116,7 +133,8 @@
               <th scope="col">Projeto</th>
               <th scope="col">Horário</th>
               <th scope="col">Estado</th>
-              <th scope="col">Ações</th>
+              <th scope="col">Observações</th>
+              <th scope="col"><span class="so-leitor">Ações</span></th>
             </tr>
           </thead>
           <tbody id="corpo"></tbody>

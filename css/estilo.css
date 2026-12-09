@@ -424,15 +424,10 @@ td {
 td:first-child { border-radius: 16px 0 0 16px; }
 td:last-child { border-radius: 0 16px 16px 0; }
 
-th:nth-child(3), td.horario { width: 11.5rem; }
-th:last-child, td.acoes { width: 1%; white-space: nowrap; text-align: right; }
 
 /* Colunas de largura fixa: a tabela não "pula" quando uma linha entra em edição. */
 @media (min-width: 901px) {
   table { table-layout: fixed; }
-  th:nth-child(2) { width: 18%; }
-  th:nth-child(4) { width: 14%; }
-  th:last-child { width: 22.5rem; } /* Editar + Anotações (com contador) + Excluir + respiro; a coluna Nome ocupa o que sobrar */
 }
 
 .pessoa { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
@@ -970,3 +965,239 @@ html.bloqueado .aviso-versao { display: none; }
 }
 .ev-dia label, .ev-dia label span { white-space: normal; }
 .ev-dia label span { flex: 1; min-width: 0; }
+
+/* ---------- Tema escuro índigo (único tema) ----------
+ * Fica no fim para valer por cima do tema claro/escuro anterior. Sem branco: texto em azul-acinzentado claro,
+ * fundo em índigo bem escuro. A cor continua reservada ao ESTADO (âmbar LIVRE, azul OK, verde atingido);
+ * a única cor de ação é o violeta dos botões principais. Fundos de estado são cores sólidas (misturadas ao painel). */
+:root {
+  color-scheme: dark;
+
+  --fundo: oklch(0.145 0.022 268);
+  --brilho: oklch(0.36 0.12 285 / 0.38);
+  --superficie: oklch(0.205 0.03 268);
+  --superficie-2: oklch(0.2 0.03 268);
+  --campo: oklch(0.175 0.026 268);
+  --vidro: oklch(0.22 0.03 268 / 0.82);
+  --linha: oklch(0.34 0.035 268 / 0.55);
+  --linha-forte: oklch(0.45 0.04 268 / 0.7);
+  --borda-campo: oklch(0.5 0.04 268 / 0.6);
+
+  --tinta: oklch(0.9 0.014 268);
+  --tinta-2: oklch(0.72 0.022 268);
+
+  --acento: oklch(0.5 0.15 285);
+  --acento-forte: oklch(0.56 0.15 285);
+  --acento-sobre: oklch(0.95 0.01 285);
+  --acento-suave: oklch(1 0 0 / 0.07);
+  --anel: oklch(0.72 0.14 285);
+  --anel-suave: oklch(0.72 0.14 285 / 0.25);
+
+  --perigo: oklch(0.78 0.13 25);
+  --perigo-fundo: oklch(0.7 0.16 25 / 0.14);
+  --aviso-fundo: oklch(0.3 0.05 85);
+  --aviso-tinta: oklch(0.88 0.1 88);
+
+  --livre-fundo: oklch(0.82 0.15 80);
+  --livre-tinta: oklch(0.22 0.05 80);
+  --azul-fundo: oklch(0.74 0.13 245);
+  --azul-tinta: oklch(0.2 0.04 255);
+
+  --verde-fundo: color-mix(in oklch, oklch(0.8 0.17 155) 11%, var(--superficie-2));
+  --verde-linha: oklch(0.8 0.17 155 / 0.4);
+  --verde-tinta: oklch(0.85 0.15 155);
+  --verde-forte: oklch(0.8 0.17 155 / 0.3);
+  --verde-selo: oklch(0.8 0.17 155 / 0.18);
+  --fundo-livre: color-mix(in oklch, var(--livre-fundo) 11%, var(--superficie-2));
+  --borda-livre: oklch(0.82 0.15 80 / 0.4);
+  --fundo-ok: color-mix(in oklch, var(--azul-fundo) 11%, var(--superficie-2));
+  --borda-ok: oklch(0.74 0.13 245 / 0.4);
+
+  --hover-verde: color-mix(in oklch, oklch(0.8 0.17 155) 18%, var(--superficie-2));
+  --hover-livre: color-mix(in oklch, var(--livre-fundo) 18%, var(--superficie-2));
+  --hover-ok: color-mix(in oklch, var(--azul-fundo) 18%, var(--superficie-2));
+  --hover-neutro: oklch(0.24 0.03 268);
+
+  --av-tinta-l: 0.86;
+  --av-fundo-a: 0.2;
+
+  --sombra: 0 1px 0 oklch(1 0 0 / 0.05) inset, 0 24px 48px -24px oklch(0.05 0.02 268 / 0.8);
+  --sombra-folha: 0 2px 8px oklch(0 0 0 / 0.4), 0 48px 96px -28px oklch(0 0 0 / 0.8);
+  --realce: inset 0 1px 0 oklch(1 0 0 / 0.06);
+}
+
+/* Lista: cada pessoa é uma faixa própria, solta, com um respiro entre elas (sem o painel em volta). */
+.tabela-caixa { background: none; border: 0; box-shadow: none; padding: 0; overflow: visible; }
+.avatar { border: 1px solid var(--linha-forte); background: var(--superficie-2); }
+@media (min-width: 901px) {
+  table { border-spacing: 0 0.625rem; }
+  thead th { padding-top: 0; }
+  td { padding: 1rem 1.25rem; border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha); }
+  td:first-child { border-left: 1px solid var(--linha); border-radius: 20px 0 0 20px; }
+  td:last-child { border-right: 1px solid var(--linha); border-radius: 0 20px 20px 0; }
+}
+@media (max-width: 900px) {
+  tbody tr { margin-bottom: 0.75rem; border: 1px solid var(--linha); border-radius: 20px; }
+}
+
+/* Estado: etiqueta tingida com contorno (em vez de bloco sólido). */
+.chip { border: 1px solid transparent; }
+tbody tr .chip.chip-livre,
+tbody tr.atingido .chip.chip-livre {
+  background: color-mix(in oklch, var(--livre-fundo) 13%, transparent);
+  color: var(--livre-fundo);
+  border-color: color-mix(in oklch, var(--livre-fundo) 38%, transparent);
+}
+tbody tr .chip.chip-ok,
+tbody tr.atingido .chip.chip-ok {
+  background: color-mix(in oklch, var(--azul-fundo) 13%, transparent);
+  color: var(--azul-fundo);
+  border-color: color-mix(in oklch, var(--azul-fundo) 38%, transparent);
+}
+tbody tr.atingido .chip:not(.chip-livre):not(.chip-ok) {
+  background: var(--verde-selo);
+  color: var(--verde-tinta);
+  border-color: var(--verde-linha);
+}
+
+/* Botão principal violeta com leve brilho; o resto segue neutro. */
+.botao-primario { border-color: oklch(0.65 0.15 285); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.16); }
+
+/* ---------- Cabeçalho, filtros e barra de ferramentas ---------- */
+.topo { align-items: center; margin-bottom: 1.5rem; }
+.marca { display: flex; align-items: center; gap: 0.875rem; min-width: 0; }
+.logo {
+  flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 14px;
+  background: linear-gradient(160deg, var(--superficie-2), var(--superficie)); border: 1px solid var(--linha-forte); box-shadow: var(--sombra);
+}
+.logo svg { width: 1.375rem; height: 1.375rem; fill: none; stroke: var(--tinta); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.titulo { gap: 0.125rem; }
+h1 { font-size: 1.75rem; letter-spacing: -0.03em; }
+.relogio { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.03em; }
+.segundos { font-size: 1rem; font-weight: 500; }
+.data { margin-top: 0.125rem; font-size: 0.8125rem; color: var(--tinta-2); }
+
+.filtros-linha { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.125rem; }
+.filtros { display: flex; flex-wrap: wrap; gap: 0.625rem; }
+.filtros[hidden] { display: none; }
+.topo-botoes { display: flex; gap: 0.5rem; margin-left: auto; }
+.filtro {
+  --c: var(--tinta-2);
+  appearance: none; display: inline-flex; align-items: center; gap: 0.625rem; padding: 0.5rem 1rem 0.5rem 0.75rem;
+  border: 1px solid var(--linha); border-radius: var(--raio-pilula); background: var(--superficie); color: var(--tinta-2);
+  font: inherit; font-size: 0.9375rem; cursor: pointer;
+  transition: background-color 0.25s var(--ease), border-color 0.25s var(--ease), color 0.2s, transform 0.12s ease-out;
+}
+.filtro:hover { border-color: var(--linha-forte); color: var(--tinta); }
+.filtro:active { transform: scale(0.96); }
+.filtro b { color: var(--tinta); font-variant-numeric: tabular-nums; }
+.filtro i { width: 0.5625rem; height: 0.5625rem; border-radius: 50%; background: var(--c); }
+.filtro[aria-pressed="true"] { background: var(--superficie-2); border-color: var(--linha-forte); color: var(--tinta); }
+.filtro-livre { --c: var(--livre-fundo); }
+.filtro-ok { --c: var(--azul-fundo); }
+.filtro-verde { --c: oklch(0.8 0.17 155); }
+.filtro-livre[aria-pressed="true"], .filtro-ok[aria-pressed="true"], .filtro-verde[aria-pressed="true"] {
+  border-color: var(--c); background: color-mix(in oklch, var(--c) 12%, var(--superficie));
+}
+.filtro:focus-visible { outline: 2px solid var(--anel); outline-offset: 2px; }
+
+.barra-ordem { justify-content: space-between; margin-bottom: 1rem; }
+.barra-ordem > .barra-ordem-rotulo { margin-right: -0.25rem; }
+.barra-botoes { display: flex; gap: 0.625rem; margin-left: auto; }
+.segmentos { background: var(--campo); border: 1px solid var(--linha); }
+.botao-contorno { border-color: var(--linha-forte); }
+.botao-primario { background: linear-gradient(180deg, oklch(0.52 0.15 285), oklch(0.42 0.14 285)); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.18), 0 12px 24px -14px oklch(0.5 0.2 285 / 0.9); }
+.botao-primario:hover { background: linear-gradient(180deg, oklch(0.58 0.15 285), oklch(0.46 0.14 285)); }
+.toast .botao-texto { background: oklch(0.5 0.15 285); }
+
+/* Formulário de novo registro: recolhido; o botão "Novo registro" abre. */
+.novo-caixa { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.5s var(--ease), margin-bottom 0.5s var(--ease); }
+.novo-caixa.aberto { grid-template-rows: 1fr; margin-bottom: 1.25rem; }
+.novo-miolo { overflow: hidden; min-height: 0; }
+.novo { margin-bottom: 0; }
+
+[hidden] { display: none !important; }
+
+/* ---------- Lista em colunas: Nome · Projeto · Horário · Estado · Observações (ações aparecem ao passar o mouse) ---------- */
+td.obs { color: var(--tinta-2); font-size: 0.9375rem; }
+td.obs:empty { padding: 0; }
+.obs-texto { max-width: none; color: var(--tinta-2); font-size: 0.9375rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.barra { height: 4px; margin-top: 0.4375rem; max-width: 12.5rem; border-radius: 99px; background: var(--campo); overflow: hidden; }
+.barra i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--c, var(--tinta-2)); transition: width 1s var(--ease); }
+tr { --c: var(--tinta-2); }
+tr.atingido { --c: oklch(0.8 0.17 155); }
+tr.estado-livre { --c: var(--livre-fundo); }
+tr.estado-ok { --c: var(--azul-fundo); }
+.hora-texto { font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.02em; }
+
+@media (min-width: 901px) {
+  table, thead, tbody { display: block; }
+  thead tr, tbody tr {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1.3fr) minmax(0, 1fr) minmax(12.5rem, 1.15fr) 8.5rem minmax(8.75rem, 1.1fr) 7.5rem;
+    gap: 1rem; align-items: center; padding: 0 1.375rem;
+  }
+  thead tr { margin-bottom: 0.25rem; }
+  th, td { display: block; width: auto; min-width: 0; padding: 0; border: 0; background: transparent; box-shadow: none; border-radius: 0; text-align: left; }
+  thead th { padding: 0.5rem 0; }
+  tbody tr {
+    position: relative; min-height: 4.875rem; margin-bottom: 0.625rem; padding-block: 0.875rem;
+    border: 1px solid var(--linha); border-radius: 20px; box-shadow: var(--sombra);
+    background: linear-gradient(90deg, color-mix(in oklch, var(--c) 0%, transparent), transparent 45%), var(--superficie-2);
+    transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease);
+  }
+  tbody tr.atingido, tbody tr.estado-livre, tbody tr.estado-ok {
+    background: linear-gradient(90deg, color-mix(in oklch, var(--c) 15%, transparent), color-mix(in oklch, var(--c) 5%, transparent)), var(--superficie-2);
+  }
+  tbody tr:hover { border-color: var(--linha-forte); }
+  tbody tr:not(.editando):hover { background: linear-gradient(90deg, color-mix(in oklch, var(--c) 22%, transparent), color-mix(in oklch, var(--c) 9%, transparent)), var(--superficie-2); }
+  tbody tr:not(.atingido):not(.estado-livre):not(.estado-ok):not(.editando):hover { background: var(--hover-neutro); }
+  tbody tr.atingido:not(.editando) td, tbody tr.estado-livre:not(.editando) td, tbody tr.estado-ok:not(.editando) td,
+  tbody tr:not(.atingido):not(.editando):not(.estado-livre):not(.estado-ok):hover td,
+  tbody tr.atingido:not(.editando):hover td, tbody tr.estado-livre:not(.editando):hover td, tbody tr.estado-ok:not(.editando):hover td { background: transparent; }
+  tr.chegou { animation: pulso-verde-linha 1.8s var(--ease); }
+  tr.chegou td { animation: none; }
+  tr.editando { background: var(--superficie-2); border-color: var(--linha-forte); align-items: start; }
+  tr.editando td.acoes { padding-top: 1.5rem; }
+  tr.editando .acoes-grupo { flex-direction: column; align-items: stretch; gap: 0.25rem; }
+  tr.editando td.acoes .rotulo-botao { position: static; width: auto; height: auto; clip-path: none; }
+  tbody tr.selecionado, .modo-selecao tbody tr.selecionado { box-shadow: inset 0 0 0 1.5px oklch(0.62 0.14 285 / 0.85); }
+  .modo-selecao tbody tr.selecionado td, .modo-selecao tbody tr.selecionado td:first-child, .modo-selecao tbody tr.selecionado td:last-child { box-shadow: none; }
+
+  /* Ações só ao passar o mouse (ou ao navegar por teclado); só ícones. */
+  td.acoes { text-align: right; }
+  tbody tr:not(.editando) td.acoes .acoes-grupo { opacity: 0; transform: translateX(6px); transition: opacity 0.25s var(--ease), transform 0.35s var(--ease); }
+  tbody tr:hover td.acoes .acoes-grupo, tbody tr:focus-within td.acoes .acoes-grupo { opacity: 1; transform: none; }
+  tbody tr:not(.editando) td.acoes .rotulo-botao { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  tbody tr:not(.editando) td.acoes .botao { min-width: 2.125rem; padding: 0.375rem; }
+}
+@media (hover: none) and (min-width: 901px) {
+  tbody tr:not(.editando) td.acoes .acoes-grupo { opacity: 1; transform: none; }
+}
+
+/* Celular: o cartão ganha a linha de Observações só quando há texto. */
+@media (max-width: 900px) {
+  td.obs:empty { display: none; }
+  .barra { max-width: none; }
+  .topo-botoes { width: 100%; }
+  .filtros { flex-wrap: nowrap; gap: 0.375rem; }
+  .filtro { padding: 0.4375rem 0.6875rem 0.4375rem 0.5625rem; gap: 0.4375rem; font-size: 0.875rem; }
+  .barra-botoes { width: 100%; }
+  .barra-botoes .botao { flex: 1; }
+}
+@media (max-width: 900px) {
+  td { grid-template-columns: 6.25rem minmax(0, 1fr); }
+}
+
+/* Modo "Editar vários": clicar/arrastar na linha não seleciona texto (blocos azuis); só a linha inteira destaca. */
+.modo-selecao tbody tr, .modo-selecao tbody tr * { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.modo-selecao tbody tr td::selection, .modo-selecao tbody tr *::selection { background: transparent; }
+.modo-selecao tbody tr:not(.editando) td.acoes .acoes-grupo { opacity: 0; pointer-events: none; }
+
+/* Linha em edição: sem linhas/fundo por célula; só a borda da linha inteira. */
+tr.editando td { box-shadow: none; background: transparent; }
+tr.editando td, tr.editando td.acoes { overflow: visible; }
+tr.editando .botao-primario { box-shadow: none; }
+@media (min-width: 901px) {
+  td, td:first-child, td:last-child { border: 0; border-radius: 0; }
+}

@@ -36,6 +36,13 @@
   - **Limites:** é só uma trava. Quem lê o Firestore enxerga o hash (senha fraca se descobre por tentativa), quem usa as ferramentas do navegador consegue passar, e os registros no Firebase continuam sem proteção.
   - Se o navegador não permitir guardar dados (modo privado, por exemplo), o site abre sem senha, porque não há onde guardar a sessão.
 
+## Filtros e novo registro
+
+- Os botões **Todos / Livre / OK / Atingido** (com a contagem) mostram só os registros daquele estado. Adicionar um registro volta para **Todos**.
+- O formulário fica recolhido: toque em **Novo registro** para abrir e fechar. Sem nenhum registro, ele já aparece aberto.
+- A barra embaixo do horário mostra o quanto falta: enche ao longo das 24 h anteriores e fica cheia quando o horário chega.
+- No computador, os botões de editar, anotar e excluir aparecem ao passar o mouse na linha.
+
 ## Editar vários de uma vez
 
 1. Toque em **Editar vários**. Aparece uma caixa em cada registro.
