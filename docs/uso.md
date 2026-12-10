@@ -48,9 +48,8 @@
 1. Toque em **Editar vários**. Aparece uma caixa em cada registro.
 2. Marque os registros (na caixa ou tocando na linha). **Todos** marca tudo.
 3. Toque em **Editar horário e estado**.
-4. Preencha só o que quer mudar. Vazio = não muda. Só horário e estado mudam; nome, projeto e observações ficam como estão.
+4. Campo vazio apaga o que já existe (horário vazio apaga o horário; estado vazio apaga o estado). Pode aplicar com tudo vazio. Nome, projeto e observações não mudam.
 5. Com horário novo, escolha o dia: próxima vez que o horário acontece, manter o dia de cada um, ou outro dia.
-6. Para apagar o estado de todos, marque **Esvaziar o estado de todos**.
 
 ## Anotações (por registro)
 

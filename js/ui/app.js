@@ -1046,13 +1046,11 @@
     diaProximo: document.getElementById('ev-dia-proximo'),
     data: document.getElementById('ev-data'),
     estado: document.getElementById('ev-estado'),
-    limpar: document.getElementById('ev-limpar'),
     erro: document.getElementById('ev-erro'),
   };
   const MSG_LOTE = {
     'horario-invalido': 'Horário inválido. Use 19 ou 19:30.',
     'data-invalida': 'Dia inválido. Use 27 ou 27/10.',
-    'nada-a-mudar': 'Preencha o novo horário e/ou o novo estado.',
     'nenhum-selecionado': 'Nenhum registro selecionado.',
   };
 
@@ -1072,11 +1070,9 @@
     if (!selecionados.size) return;
     lote.form.reset();
     lote.erro.hidden = true;
-    lote.estado.disabled = false;
     lote.texto.textContent = 'Vale para ' + (selecionados.size === 1 ? '1 registro' : selecionados.size + ' registros') +
-      '. Só o horário e o estado mudam; o resto fica como está.';
+      '. Campo vazio apaga o que já existe. Nome, projeto e observações não mudam.';
     atualizarDiaLote();
-    atualizarAplicar();
     if (typeof lote.dlg.showModal === 'function') lote.dlg.showModal(); else lote.dlg.setAttribute('open', '');
     lote.horario.focus();
   }
@@ -1089,17 +1085,13 @@
   document.getElementById('ev-cancelar').addEventListener('click', fecharLote);
   lote.horario.addEventListener('input', atualizarDiaLote);
   lote.data.addEventListener('input', function () { lote.form.querySelector('input[name="ev-dia"][value="outro"]').checked = true; });
-  // "Aplicar" só liga quando há algo para mudar (horário ou estado ou esvaziar).
-  function atualizarAplicar() { document.getElementById('ev-aplicar').disabled = !(lote.horario.value.trim() || lote.estado.value.trim() || lote.limpar.checked); }
-  [lote.horario, lote.estado, lote.limpar].forEach(function (c) { c.addEventListener('input', atualizarAplicar); c.addEventListener('change', atualizarAplicar); });
-  lote.limpar.addEventListener('change', function () { lote.estado.disabled = lote.limpar.checked; if (lote.limpar.checked) lote.estado.value = ''; });
 
   lote.form.addEventListener('submit', function (e) {
     e.preventDefault();
     const agora = new Date();
     const antes = new Map(lista.map(function (r) { return [r.id, r]; }));
     const res = R.editarVarios(lista, Array.from(selecionados), {
-      horario: lote.horario.value, dia: escolhaDia(), data: lote.data.value, estado: lote.estado.value, limparEstado: lote.limpar.checked,
+      horario: lote.horario.value, dia: escolhaDia(), data: lote.data.value, estado: lote.estado.value,
     }, agora);
     if (!res.ok) {
       lote.erro.textContent = MSG_LOTE[res.erros[0]] || 'Não foi possível aplicar.';

@@ -192,11 +192,11 @@
   }
 
   /*
-   * Edição em lote: muda só o HORÁRIO e/ou o ESTADO de vários registros de uma vez.
-   *  m.horario        novo horário (vazio = não mexe);
-   *  m.dia            quando há novo horário: 'proximo' (padrão: próxima vez em que ele acontece),
-   *                   'manter' (cada registro fica com o dia que já tinha) ou 'outro' (o dia de m.data);
-   *  m.estado         novo estado (vazio = não mexe);  m.limparEstado: true esvazia o estado.
+   * Edição em lote: troca HORÁRIO e ESTADO de vários registros de uma vez.
+   *  Campo vazio APAGA o que já existe (horário vazio apaga horário e dia; estado vazio apaga o estado).
+   *  m.horario  novo horário;  m.estado  novo estado;
+   *  m.dia      quando há novo horário: 'proximo' (padrão: próxima vez em que ele acontece),
+   *             'manter' (cada registro fica com o dia que já tinha) ou 'outro' (o dia de m.data).
    * Nome, projeto e observação nunca mudam. Tudo ou nada: se algo for inválido, nenhum registro muda.
    * Devolve { ok, lista, registros } (registros = só os que de fato mudaram) ou { ok:false, erros }.
    */
@@ -208,7 +208,6 @@
     const horario = cru ? normalizarHorario(cru) : '';
     if (cru && !horario) return { ok: false, erros: ['horario-invalido'] };
     const estado = typeof m.estado === 'string' ? texto(m.estado) : '';
-    if (!horario && !estado && !m.limparEstado) return { ok: false, erros: ['nada-a-mudar'] };
     let dataFixa = '';
     if (horario && m.dia === 'outro') {
       dataFixa = normalizarData(typeof m.data === 'string' ? m.data : '', agora);
@@ -219,9 +218,9 @@
     alvo.forEach(function (r) {
       const dados = {
         nome: r.nome, projeto: r.projeto, obs: r.obs,
-        horario: horario || r.horario,
-        data: !horario ? r.data : m.dia === 'manter' ? r.data : m.dia === 'outro' ? dataFixa : proximaData(horario, agora),
-        estado: m.limparEstado ? '' : estado || r.estado,
+        horario: horario,
+        data: !horario ? '' : m.dia === 'manter' ? r.data : m.dia === 'outro' ? dataFixa : proximaData(horario, agora),
+        estado: estado,
       };
       const res = editarRegistro(nova, r.id, dados, agora);
       if (!res.ok) return;

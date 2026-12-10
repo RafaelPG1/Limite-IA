@@ -555,18 +555,21 @@ test('edição em lote: dia manter / outro dia / só estado / limpar estado', ()
   assert.equal(proximo.lista[0].data, '2026-10-28');
   const outro = R.editarVarios([base], id, { horario: '9', dia: 'outro', data: '30/10' }, agora);
   assert.equal(outro.lista[0].data, '2026-10-30');
-  const soEstado = R.editarVarios([base], id, { estado: 'Em uso' }, agora);
+  const soEstado = R.editarVarios([base], id, { horario: '8', dia: 'manter', estado: 'Em uso' }, agora);
   assert.deepEqual([soEstado.lista[0].horario, soEstado.lista[0].data, soEstado.lista[0].estado], ['08:00', '2026-10-25', 'Em uso']);
-  const limpar = R.editarVarios([base], id, { limparEstado: true }, agora);
-  assert.equal(limpar.lista[0].estado, '');
-  assert.equal(R.editarVarios([base], id, { estado: 'OK' }, agora).registros.length, 0, 'sem mudança real: nada alterado');
+  const vazios = R.editarVarios([base], id, {}, agora); // campo vazio APAGA
+  assert.deepEqual([vazios.lista[0].horario, vazios.lista[0].estado], ['', ''], 'horário e estado apagados');
+  assert.equal(vazios.registros.length, 1);
+  const semEstado = R.editarVarios([base], id, { horario: '8', dia: 'manter' }, agora);
+  assert.equal(semEstado.lista[0].estado, '', 'estado vazio apaga, não vira LIVRE/OK');
+  assert.equal(R.editarVarios([base], id, { horario: '8', dia: 'manter', estado: 'OK' }, agora).registros.length, 0, 'sem mudança real: nada alterado');
 });
 
 test('edição em lote: entradas inválidas não mudam nada', () => {
   const agora = hoje(10, 0);
   const a = R.criarRegistro({ nome: 'Ana' }, contador(), agora, []).registro;
   assert.deepEqual(R.editarVarios([a], [a.id], { horario: '25' }, agora).erros, ['horario-invalido']);
-  assert.deepEqual(R.editarVarios([a], [a.id], {}, agora).erros, ['nada-a-mudar']);
+  assert.equal(R.editarVarios([a], [a.id], {}, agora).ok, true, 'tudo vazio é permitido');
   assert.deepEqual(R.editarVarios([a], [], { estado: 'OK' }, agora).erros, ['nenhum-selecionado']);
   assert.deepEqual(R.editarVarios([a], [a.id], { horario: '9', dia: 'outro', data: 'xx' }, agora).erros, ['data-invalida']);
 });

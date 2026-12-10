@@ -1201,3 +1201,18 @@ tr.editando .botao-primario { box-shadow: none; }
 @media (min-width: 901px) {
   td, td:first-child, td:last-child { border: 0; border-radius: 0; }
 }
+
+/* Sem azul (nem outra cor) ao passar o mouse: a linha mantém a cor do seu estado. */
+tbody tr:not(.editando) td, tbody tr:not(.editando):hover td { background: transparent !important; }
+@media (min-width: 901px) {
+  tbody tr:not(.editando):hover { background: var(--superficie-2) !important; }
+  tbody tr.atingido:not(.editando):hover, tbody tr.estado-livre:not(.editando):hover, tbody tr.estado-ok:not(.editando):hover {
+    background: linear-gradient(90deg, color-mix(in oklch, var(--c) 15%, transparent), color-mix(in oklch, var(--c) 5%, transparent)), var(--superficie-2) !important;
+  }
+}
+@media (max-width: 900px) {
+  tbody tr:not(.editando):hover { background: var(--superficie-2) !important; }
+  tbody tr.atingido:not(.editando):hover { background: var(--verde-fundo) !important; }
+  tbody tr.estado-livre:not(.editando):hover { background: var(--fundo-livre) !important; }
+  tbody tr.estado-ok:not(.editando):hover { background: var(--fundo-ok) !important; }
+}
