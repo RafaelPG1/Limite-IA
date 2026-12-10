@@ -1216,3 +1216,8 @@ tbody tr:not(.editando) td, tbody tr:not(.editando):hover td { background: trans
   tbody tr.estado-livre:not(.editando):hover { background: var(--fundo-livre) !important; }
   tbody tr.estado-ok:not(.editando):hover { background: var(--fundo-ok) !important; }
 }
+
+/* Estado vazio: o traço fica centrado no lugar onde ficaria o chip (LIVRE/OK). */
+@media (min-width: 901px) {
+  td.estado .vazio-traco { display: inline-block; min-width: 4rem; text-align: center; }
+}
