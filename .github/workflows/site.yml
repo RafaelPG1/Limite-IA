@@ -1,0 +1,62 @@
+# Publica o site no GitHub Pages a cada push e carimba a versão sozinho (js/versao.js), a partir do dia, do número da
+# execução e do commit. Assim ninguém precisa mexer no número, e ele nunca repete.
+# Ligar uma vez: Settings > Pages > Build and deployment > Source = "GitHub Actions".
+name: Publicar site
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "index.html"
+      - "instalar.html"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "css/**"
+      - "js/**"
+      - "assets/**"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Testes (se falhar, nada é publicado)
+        run: npm test
+
+      - name: Carimbar a versão e montar o site
+        run: |
+          VERSAO="$(date -u +%Y-%m-%d).${{ github.run_number }}-${GITHUB_SHA::7}"
+          mkdir _site
+          cp index.html instalar.html manifest.webmanifest sw.js _site/
+          cp -r css js _site/
+          [ -d assets ] && cp -r assets _site/ || true
+          printf "window.REGISTROS_VERSAO = '%s';\n" "$VERSAO" > _site/js/versao.js
+          echo "Versão publicada: $VERSAO"
+          cat _site/js/versao.js
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
