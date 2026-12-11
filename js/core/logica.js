@@ -452,6 +452,7 @@
     sanearLista: sanearLista,
     ordenar: ordenar,
     tipoEstado: tipoEstado,
+    normalizarEstado: normalizarEstado,
     capitalizarNome: capitalizarNome,
     chaveNome: chaveNome,
     garantirOrdem: garantirOrdem,

@@ -1233,3 +1233,38 @@ tbody tr:not(.editando) td, tbody tr:not(.editando):hover td { background: trans
 .anel.indeterminado svg { animation: anel-gira 1s linear infinite; }
 @keyframes anel-gira { to { transform: rotate(270deg); } }
 @media (prefers-reduced-motion: reduce) { .anel.indeterminado svg { animation: none; } .anel-valor { transition: none; } }
+
+/* Seletor de estado: um campo que abre uma lista (Nenhum / LIVRE / OK). */
+.seletor-estado { position: relative; }
+.gatilho-estado {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 2.75rem; padding: 0.5rem 0.875rem;
+  background: var(--campo); color: var(--tinta); border: 1px solid var(--borda-campo); border-radius: var(--raio-campo);
+  font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+.gatilho-estado:hover { border-color: var(--tinta-2); }
+.gatilho-estado:focus-visible, .gatilho-estado[aria-expanded="true"] { outline: none; border-color: var(--anel); box-shadow: 0 0 0 3px color-mix(in oklch, var(--anel) 28%, transparent); }
+.gatilho-estado.opcao-nenhum { color: var(--tinta-2); font-weight: 450; }
+.gatilho-estado.opcao-livre { color: var(--livre-fundo); }
+.gatilho-estado.opcao-ok { color: var(--azul-fundo); }
+.gatilho-seta { width: 0.5rem; height: 0.5rem; margin-inline-end: 0.125rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-2px); opacity: 0.7; transition: transform 0.2s var(--ease); flex: none; }
+.gatilho-estado[aria-expanded="true"] .gatilho-seta { transform: rotate(225deg) translate(-2px, 0); }
+.menu-estado {
+  position: fixed; inset: auto; margin: 0; overflow: visible; z-index: 2000; display: flex; flex-direction: column; gap: 0.125rem; padding: 0.3125rem;
+  background: var(--superficie-2); border: 1px solid var(--borda-campo); border-radius: 0.875rem;
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.65), 0 2px 8px rgb(0 0 0 / 0.4);
+  animation: menu-estado-entra 0.14s var(--ease);
+}
+.item-estado {
+  display: flex; align-items: center; gap: 0.625rem; min-height: 2.5rem; padding: 0.375rem 0.75rem; border: 0; border-radius: 0.625rem;
+  background: transparent; color: var(--tinta-2); font: inherit; font-weight: 650; text-align: left; cursor: pointer;
+}
+.item-estado::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; opacity: 0.85; flex: none; }
+.item-estado.opcao-nenhum::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.item-estado.opcao-livre { color: var(--livre-fundo); }
+.item-estado.opcao-ok { color: var(--azul-fundo); }
+.item-estado:hover, .item-estado:focus-visible { outline: none; background: color-mix(in oklch, var(--tinta) 10%, transparent); }
+.item-estado[aria-selected="true"] { background: color-mix(in oklch, currentColor 16%, transparent); }
+.item-estado[aria-selected="true"]::after { content: "✓"; margin-inline-start: auto; padding-inline-start: 1rem; font-weight: 700; }
+@keyframes menu-estado-entra { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .menu-estado { animation: none; } .gatilho-seta { transition: none; } }

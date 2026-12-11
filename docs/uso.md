@@ -61,3 +61,7 @@ Cada linha tem, na coluna **Ações**, o botão **Anotações** (com um número 
 - **Editar / Excluir:** em cada anotação. Editar marca "editada"; Excluir pede confirmação.
 - **Excluir o registro leva as anotações dele**; se você clicar em **Desfazer**, elas voltam junto. A confirmação de excluir avisa quando há anotações.
 - **Sincronizam pelo Firebase** (coleção `anotacoes`, um documento por anotação, só texto): o que você escreve no celular aparece no notebook e vice-versa. Uma cópia fica no aparelho (localStorage, chave `registros:anotacoes:v2`) para funcionar sem internet. Na primeira abertura depois da atualização, as anotações que só existiam no aparelho sobem para o Firebase (nada é apagado). Máximo de 300. **Precisa das regras novas publicadas** (veja `docs/firebase.md`). As anotações antigas "por projeto" (versão anterior) **não foram migradas**: continuam guardadas no navegador, mas não aparecem.
+
+## Estado
+
+O estado é escolhido numa lista que abre ao clicar no campo: **Nenhum**, **LIVRE** ou **OK** (no novo registro, na edição da linha e em Editar vários). Não dá mais para digitar outro texto. Registros antigos com outro texto (ex.: "Em uso") ganham um quarto botão com esse texto na edição, para não perder o valor.

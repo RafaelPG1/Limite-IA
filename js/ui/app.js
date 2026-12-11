@@ -279,6 +279,106 @@
   let contadorCampos = 0;
 
   // Campo de edição com o rótulo sempre visível em cima (e "(opcional)" quando for o caso).
+  /*
+   * Estado: só LIVRE ou OK (ou nenhum), escolhido numa lista que abre ao clicar. O campo escondido continua
+   * guardando o valor (o resto do código lê input.value como antes). Um valor antigo diferente (ex.: "Em uso")
+   * ganha uma opção própria para não se perder ao editar. A lista é criada só quando abre, fora das tabelas
+   * e caixas (para nada cortar), dentro do <dialog> quando o campo está numa janela.
+   */
+  function seletorEstado(input) {
+    const inicial = R.normalizarEstado((input.value || '').trim());
+    const opcoes = [['', 'Nenhum', 'nenhum'], ['LIVRE', 'LIVRE', 'livre'], ['OK', 'OK', 'ok']];
+    if (inicial && !R.tipoEstado(inicial)) opcoes.push([inicial, inicial, 'outro']);
+    const grupo = criar('div', 'seletor-estado');
+    const gatilho = criar('button', 'gatilho-estado');
+    gatilho.type = 'button';
+    gatilho.setAttribute('aria-haspopup', 'listbox');
+    gatilho.setAttribute('aria-expanded', 'false');
+    gatilho.setAttribute('aria-label', 'Estado');
+    const texto = criar('span', 'gatilho-texto');
+    const seta = criar('span', 'gatilho-seta');
+    seta.setAttribute('aria-hidden', 'true');
+    gatilho.appendChild(texto);
+    gatilho.appendChild(seta);
+    grupo.appendChild(gatilho);
+    let menu = null;
+
+    function pintar() {
+      const o = opcoes.filter(function (x) { return x[0] === input.value; })[0] || opcoes[0];
+      texto.textContent = o[1];
+      gatilho.className = 'gatilho-estado opcao-' + o[2];
+    }
+    function fechar(devolverFoco) {
+      if (!menu) return;
+      menu.remove();
+      menu = null;
+      gatilho.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('pointerdown', fora, true);
+      window.removeEventListener('resize', fechar);
+      window.removeEventListener('scroll', fechar, true);
+      if (devolverFoco) gatilho.focus();
+    }
+    function fora(ev) { if (menu && !menu.contains(ev.target) && !gatilho.contains(ev.target)) fechar(false); }
+    function escolher(valor) { input.value = valor; pintar(); fechar(true); }
+    function abrir() {
+      if (menu) return;
+      menu = criar('div', 'menu-estado');
+      menu.setAttribute('role', 'listbox');
+      menu.setAttribute('aria-label', 'Estado');
+      opcoes.forEach(function (o) {
+        const b = criar('button', 'item-estado opcao-' + o[2], o[1]);
+        b.type = 'button';
+        b.setAttribute('role', 'option');
+        b.setAttribute('aria-selected', o[0] === input.value ? 'true' : 'false');
+        b.dataset.valor = o[0];
+        menu.appendChild(b);
+      });
+      if (menu.showPopover) menu.popover = 'manual'; // camada superior: nada corta a lista (nem a janela Editar vários)
+      (input.closest('dialog') || document.body).appendChild(menu);
+      if (menu.showPopover) menu.showPopover();
+      // Posição: embaixo do campo (ou em cima, se não couber). Se algum ancestral prende o "fixed", corrige a diferença.
+      menu.style.left = '0px';
+      menu.style.top = '0px';
+      const origem = menu.getBoundingClientRect();
+      const r = gatilho.getBoundingClientRect();
+      const alto = menu.offsetHeight;
+      const cabeEmbaixo = r.bottom + 6 + alto <= window.innerHeight || r.top < alto + 12;
+      menu.style.minWidth = Math.max(r.width, 128) + 'px';
+      menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8)) - origem.left + 'px';
+      menu.style.top = (cabeEmbaixo ? r.bottom + 6 : r.top - alto - 6) - origem.top + 'px';
+      gatilho.setAttribute('aria-expanded', 'true');
+      document.addEventListener('pointerdown', fora, true);
+      window.addEventListener('resize', fechar);
+      window.addEventListener('scroll', fechar, true);
+      const marcado = menu.querySelector('[aria-selected="true"]') || menu.firstChild;
+      marcado.focus();
+      menu.addEventListener('click', function (ev) { const b = ev.target.closest('.item-estado'); if (b) escolher(b.dataset.valor); });
+      menu.addEventListener('keydown', function (ev) {
+        const itens = Array.prototype.slice.call(menu.children);
+        const i = itens.indexOf(document.activeElement);
+        if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fechar(true); return; }
+        if (ev.key === 'Tab') { fechar(false); return; }
+        const mover = ev.key === 'ArrowDown' ? i + 1 : ev.key === 'ArrowUp' ? i - 1 : ev.key === 'Home' ? 0 : ev.key === 'End' ? itens.length - 1 : null;
+        if (mover === null) return;
+        ev.preventDefault();
+        itens[(mover + itens.length) % itens.length].focus();
+      });
+    }
+    gatilho.addEventListener('click', function () { if (menu) fechar(false); else abrir(); });
+    gatilho.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); abrir(); }
+      if (ev.key === 'Escape' && menu) { ev.preventDefault(); ev.stopPropagation(); fechar(true); }
+    });
+
+    input.value = inicial;
+    input.type = 'hidden';
+    if (input.parentNode) input.parentNode.replaceChild(grupo, input);
+    grupo.appendChild(input);
+    pintar();
+    if (input.form) input.form.addEventListener('reset', function () { setTimeout(function () { input.value = ''; pintar(); }, 0); });
+    return grupo;
+  }
+
   function comRotulo(rotulo, opcional, input) {
     input.id = 'ed-' + (++contadorCampos);
     const caixa = criar('div', 'campo-edicao');
@@ -351,7 +451,7 @@
     tr.appendChild(tdHorario);
 
     const tdEstado = celula('estado', 'Estado');
-    tdEstado.appendChild(comRotulo('Estado', true, entradaTexto('estado', reg.estado, R.LIMITE, '')));
+    tdEstado.appendChild(comRotulo('Estado', true, seletorEstado(entradaTexto('estado', reg.estado, R.LIMITE, ''))));
     tr.appendChild(tdEstado);
 
     const tdObs = celula('obs', 'Observações');
@@ -1048,6 +1148,8 @@
     estado: document.getElementById('ev-estado'),
     erro: document.getElementById('ev-erro'),
   };
+  seletorEstado(el.estado);
+  seletorEstado(lote.estado);
   const MSG_LOTE = {
     'horario-invalido': 'Horário inválido. Use 19 ou 19:30.',
     'data-invalida': 'Dia inválido. Use 27 ou 27/10.',
