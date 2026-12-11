@@ -1221,3 +1221,15 @@ tbody tr:not(.editando) td, tbody tr:not(.editando):hover td { background: trans
 @media (min-width: 901px) {
   td.estado .vazio-traco { display: inline-block; min-width: 4rem; text-align: center; }
 }
+
+/* Anel de progresso do download da atualização (app Android): pequeno, no lugar do botão. */
+.anel { --p: 0; position: relative; display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: none; }
+.anel[hidden] { display: none; }
+.anel svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.anel circle { fill: none; stroke-width: 4; }
+.anel-fundo { stroke: color-mix(in oklch, var(--tinta) 18%, transparent); }
+.anel-valor { stroke: oklch(0.72 0.15 285); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--p)); transition: stroke-dashoffset 0.4s ease; }
+.anel b { position: relative; font-size: 0.6875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.anel.indeterminado svg { animation: anel-gira 1s linear infinite; }
+@keyframes anel-gira { to { transform: rotate(270deg); } }
+@media (prefers-reduced-motion: reduce) { .anel.indeterminado svg { animation: none; } .anel-valor { transition: none; } }

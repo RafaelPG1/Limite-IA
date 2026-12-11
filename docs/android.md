@@ -52,9 +52,9 @@ Faça o commit e o push como você já faz com o site (eu não publico nada). Os
 
 ## Atualizar o app
 
-Mudou o site? Faça o push. O fluxo gera um APK novo (o número da versão sobe sozinho). No app, o botão **Verificar atualização** (e o aviso que aparece sozinho) consulta a release `apk-latest` do GitHub. Se houver versão maior, toque em **Atualizar**: o app **baixa o APK dentro dele mesmo** (o botão mostra o progresso, ex.: "Baixando 42%") e abre a tela de instalação do Android, onde você confirma. Seus dados ficam. Na primeira vez o Android abre a tela "Instalar apps desconhecidos": ative para o Registros, volte ao app e toque em Atualizar de novo. O Android sempre pede a confirmação final: não dá para instalar sem você tocar.
+Mudou o site? Faça o push. O fluxo gera um APK novo (o número da versão sobe sozinho). No app, o botão **Verificar atualização** (e o aviso que aparece sozinho) consulta a release `apk-latest` do GitHub. Se houver versão maior, toque em **Atualizar**: o download começa **em segundo plano** (feito pelo Android, como qualquer download). O aviso vira um **anel com a porcentagem** e a barra também aparece na área de notificações; pode sair do app, apagar a tela ou fechar o app que o download continua e retoma sozinho se a internet cair. Quando terminar, o aviso mostra **Instalar** (abra o app e toque); o Android abre a tela de instalação e você confirma. Seus dados ficam. Na primeira vez o Android abre a tela "Instalar apps desconhecidos": ative para o Registros, volte ao app e toque em Instalar de novo. O Android sempre pede a confirmação final: não dá para instalar sem você tocar.
 
-**A primeira versão com esse recurso precisa ser instalada à mão** (baixando de Releases); as próximas já atualizam por dentro do app. Um APK mais antigo, sem o recurso, ainda abre o download no navegador.
+**A primeira versão com o download em segundo plano precisa ser instalada pelo método antigo** (o botão Atualizar do app antigo, que baixa em primeiro plano, ou baixando de Releases); as próximas já usam o segundo plano. Um APK mais antigo, sem o recurso, ainda abre o download no navegador.
 
 Precisa de internet e do repositório **público** (a consulta é anônima).
 

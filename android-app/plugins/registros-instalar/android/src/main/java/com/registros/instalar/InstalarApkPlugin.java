@@ -1,9 +1,14 @@
 package com.registros.instalar;
 
+import android.app.DownloadManager;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.provider.Settings;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
@@ -12,25 +17,152 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 
 /**
- * Baixa o APK novo para a pasta de cache do app (mostrando o progresso, evento "progresso") e abre o
- * instalador do Android. O usuário não sai do app até a tela de confirmação do sistema.
- * Sem a permissão "instalar apps desconhecidos", abre a tela dela e rejeita com "permissao".
+ * Atualização do app em segundo plano. Quem baixa é o DownloadManager do Android: o download continua com o app
+ * fechado ou em outro app, mostra a barra de progresso na área de notificações e retoma sozinho se a internet cair.
+ *
+ *   baixar({url})  começa o download (ou segue o que já existe)
+ *   estado()       { situacao: nenhum | baixando | pronto | erro, recebido, total, pausado }
+ *   instalar()     confere o APK baixado e abre o instalador do sistema
+ *   cancelar()     cancela e apaga
+ *
+ * Sem a permissão "instalar apps desconhecidos", instalar() abre a tela dela e rejeita com "permissao".
  */
 @CapacitorPlugin(name = "InstalarApk")
 public class InstalarApkPlugin extends Plugin {
 
+    private static final String PREFS = "registros_apk";
+    private static final String CHAVE_ID = "download_id";
+
+    private DownloadManager gerente() {
+        return (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+    }
+
+    private SharedPreferences prefs() {
+        return getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    private File arquivo() {
+        File pasta = getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        return pasta == null ? null : new File(pasta, "Registros-atualizacao.apk");
+    }
+
+    private void esquecer() {
+        long id = prefs().getLong(CHAVE_ID, -1);
+        if (id >= 0) {
+            try {
+                gerente().remove(id);
+            } catch (Exception ignorado) {
+                // já não existe
+            }
+        }
+        prefs().edit().remove(CHAVE_ID).apply();
+        File f = arquivo();
+        if (f != null && f.exists()) f.delete();
+    }
+
+    /** Lê o andamento do download salvo. Devolve null se não há download. */
+    private JSObject ler() {
+        long id = prefs().getLong(CHAVE_ID, -1);
+        JSObject r = new JSObject();
+        r.put("recebido", 0);
+        r.put("total", 0);
+        r.put("pausado", false);
+        if (id < 0) {
+            r.put("situacao", "nenhum");
+            return r;
+        }
+        Cursor c = null;
+        try {
+            c = gerente().query(new DownloadManager.Query().setFilterById(id));
+            if (c == null || !c.moveToFirst()) {
+                prefs().edit().remove(CHAVE_ID).apply();
+                r.put("situacao", "nenhum");
+                return r;
+            }
+            int estado = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+            r.put("recebido", c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)));
+            r.put("total", c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)));
+            if (estado == DownloadManager.STATUS_SUCCESSFUL) {
+                r.put("situacao", apkValido() ? "pronto" : "nenhum");
+                if (!apkValido()) esquecer();
+            } else if (estado == DownloadManager.STATUS_FAILED) {
+                r.put("situacao", "erro");
+            } else {
+                r.put("situacao", "baixando");
+                r.put("pausado", estado == DownloadManager.STATUS_PAUSED);
+            }
+        } catch (Exception erro) {
+            r.put("situacao", "nenhum");
+        } finally {
+            if (c != null) c.close();
+        }
+        return r;
+    }
+
+    /** O arquivo existe, é deste app e é mais novo que o instalado (se não for, é sobra de uma atualização antiga). */
+    private boolean apkValido() {
+        try {
+            File f = arquivo();
+            if (f == null || !f.isFile() || f.length() == 0) return false;
+            PackageInfo novo = getContext().getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), 0);
+            if (novo == null || !getContext().getPackageName().equals(novo.packageName)) return false;
+            PackageInfo atual = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            return novo.getLongVersionCode() > atual.getLongVersionCode();
+        } catch (Exception erro) {
+            return false;
+        }
+    }
+
     @PluginMethod
-    public void instalar(final PluginCall call) {
-        final String endereco = call.getString("url");
+    public void baixar(PluginCall call) {
+        String endereco = call.getString("url");
         if (endereco == null || !endereco.startsWith("https://")) {
             call.reject("Endereço inválido: só HTTPS.");
+            return;
+        }
+        String situacao = ler().getString("situacao");
+        if ("baixando".equals(situacao) || "pronto".equals(situacao)) {
+            call.resolve(ler());
+            return;
+        }
+        File destino = arquivo();
+        if (destino == null) {
+            call.reject("Sem armazenamento disponível.");
+            return;
+        }
+        try {
+            esquecer();
+            DownloadManager.Request pedido = new DownloadManager.Request(Uri.parse(endereco));
+            pedido.setTitle("Registros — atualização");
+            pedido.setDescription("Baixando a versão nova do app");
+            pedido.setMimeType("application/vnd.android.package-archive");
+            pedido.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            pedido.setDestinationUri(Uri.fromFile(destino));
+            long id = gerente().enqueue(pedido);
+            prefs().edit().putLong(CHAVE_ID, id).apply();
+            call.resolve(ler());
+        } catch (Exception erro) {
+            call.reject("Não foi possível iniciar o download: " + erro.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void estado(PluginCall call) {
+        call.resolve(ler());
+    }
+
+    @PluginMethod
+    public void cancelar(PluginCall call) {
+        esquecer();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void instalar(PluginCall call) {
+        if (!"pronto".equals(ler().getString("situacao"))) {
+            call.reject("O download ainda não terminou.");
             return;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getContext().getPackageManager().canRequestPackageInstalls()) {
@@ -44,70 +176,15 @@ public class InstalarApkPlugin extends Plugin {
             call.reject("permissao");
             return;
         }
-        new Thread(
-            new Runnable() {
-                @Override
-                public void run() {
-                    HttpURLConnection conexao = null;
-                    try {
-                        File pasta = new File(getContext().getCacheDir(), "apk");
-                        if (!pasta.isDirectory() && !pasta.mkdirs()) throw new java.io.IOException("Sem espaço para guardar o APK.");
-                        File[] antigos = pasta.listFiles();
-                        if (antigos != null) for (File antigo : antigos) antigo.delete();
-                        File arquivo = new File(pasta, "atualizacao.apk");
-                        conexao = (HttpURLConnection) new URL(endereco).openConnection();
-                        conexao.setConnectTimeout(20000);
-                        conexao.setReadTimeout(60000);
-                        int status = conexao.getResponseCode();
-                        if (status != 200) {
-                            call.reject("O servidor respondeu " + status + ".");
-                            return;
-                        }
-                        long total = conexao.getContentLengthLong();
-                        long recebido = 0;
-                        long ultimoAviso = 0;
-                        byte[] buffer = new byte[64 * 1024];
-                        try (InputStream entrada = conexao.getInputStream(); OutputStream saida = new FileOutputStream(arquivo)) {
-                            int lidos;
-                            while ((lidos = entrada.read(buffer)) != -1) {
-                                saida.write(buffer, 0, lidos);
-                                recebido += lidos;
-                                long agora = System.currentTimeMillis();
-                                if (agora - ultimoAviso > 250) {
-                                    ultimoAviso = agora;
-                                    JSObject evento = new JSObject();
-                                    evento.put("recebido", recebido);
-                                    evento.put("total", total);
-                                    notifyListeners("progresso", evento);
-                                }
-                            }
-                        }
-                        if (total > 0 && recebido != total) {
-                            arquivo.delete();
-                            throw new java.io.IOException("download incompleto");
-                        }
-                        PackageInfo novo = getContext().getPackageManager().getPackageArchiveInfo(arquivo.getAbsolutePath(), 0);
-                        if (novo == null || !getContext().getPackageName().equals(novo.packageName)) {
-                            arquivo.delete();
-                            call.reject("O arquivo baixado não é um APK válido deste app.");
-                            return;
-                        }
-                        Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".registrosfp", arquivo);
-                        Intent instalar = new Intent(Intent.ACTION_VIEW);
-                        instalar.setDataAndType(uri, "application/vnd.android.package-archive");
-                        instalar.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                        getContext().startActivity(instalar);
-                        JSObject resultado = new JSObject();
-                        resultado.put("bytes", recebido);
-                        call.resolve(resultado);
-                    } catch (Exception erro) {
-                        String motivo = erro.getMessage() == null ? erro.getClass().getSimpleName() : erro.getMessage();
-                        call.reject("Falha ao baixar a atualização: " + motivo);
-                    } finally {
-                        if (conexao != null) conexao.disconnect();
-                    }
-                }
-            }
-        ).start();
+        try {
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".registrosfp", arquivo());
+            Intent instalar = new Intent(Intent.ACTION_VIEW);
+            instalar.setDataAndType(uri, "application/vnd.android.package-archive");
+            instalar.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(instalar);
+            call.resolve();
+        } catch (Exception erro) {
+            call.reject("Não foi possível abrir o instalador: " + erro.getMessage());
+        }
     }
 }

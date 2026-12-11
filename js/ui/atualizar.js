@@ -8,7 +8,9 @@
  *
  * No app Android (APK) o site vem de dentro do APK, então esse arquivo nunca muda. Lá (window.REGISTROS_APK,
  * criado no build por copiar_site.py) a conferência é na release "apk-latest" do GitHub, e "Atualizar" abre o
- * download do APK novo dentro do próprio app (plugin InstalarApk) e abre o instalador do Android, sem sair do app.
+ * download do APK novo em SEGUNDO PLANO (plugin InstalarApk, que usa o DownloadManager do Android: continua com o app
+ * fechado e mostra a barra na área de notificações). Aqui aparece só um anel com a porcentagem; quando termina vira
+ * "Instalar" e abre o instalador do Android.
  */
 (function () {
   'use strict';
@@ -16,6 +18,7 @@
   const aviso = document.getElementById('aviso-versao');
   const botaoAviso = document.getElementById('aviso-versao-atualizar');
   const rotulo = document.getElementById('versao-texto');
+  const anel = document.getElementById('aviso-versao-anel');
   const botaoVerificar = document.getElementById('versao-verificar');
   const resposta = document.getElementById('versao-resposta');
   if (!atual || !aviso) return;
@@ -34,6 +37,7 @@
   }
 
   let baixar = ''; // endereço do APK novo (só no app Android)
+  let tamanhoApk = 0; // bytes, vindo da release (usado se o servidor não informar o total)
 
   function buscarRelease() {
     return fetch('https://api.github.com/repos/' + apk.repo + '/releases/tags/apk-latest', { headers: { Accept: 'application/vnd.github+json' } })
@@ -43,6 +47,7 @@
         const arq = (rel.assets || []).filter(function (a) { return /\.apk$/.test(a.name); })[0];
         if (!n || !arq) throw new Error('formato');
         baixar = arq.browser_download_url;
+        tamanhoApk = arq.size || 0;
         return Number(n[1]);
       });
   }
@@ -66,19 +71,80 @@
     } else recarregar();
   }
 
-  // App Android: baixa o APK aqui dentro, mostrando o progresso, e abre o instalador do sistema.
-  let baixando = false;
+  // ---- App Android ----------------------------------------------------------------------------
+  const plugin = apk && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.InstalarApk;
+  const texto = aviso.querySelector('span');
+  let sondagem = null;
+  let segundoPlano = null; // null = ainda não sei; true = plugin novo (DownloadManager); false = plugin antigo
+
+  function porcentagem(e) {
+    const total = e.total > 0 ? e.total : tamanhoApk;
+    return total > 0 ? Math.max(0, Math.min(100, Math.round((e.recebido / total) * 100))) : -1;
+  }
+
+  // Mostra o anel (baixando) ou o botão (atualizar / instalar / tentar de novo).
+  function mostrar(modo, pct) {
+    aviso.hidden = false;
+    const anelAtivo = modo === 'baixando';
+    if (anel) {
+      anel.hidden = !anelAtivo;
+      anel.classList.toggle('indeterminado', anelAtivo && pct < 0);
+      if (anelAtivo) {
+        anel.style.setProperty('--p', pct < 0 ? 25 : pct);
+        anel.setAttribute('aria-valuenow', pct < 0 ? '' : String(pct));
+        anel.querySelector('b').textContent = pct < 0 ? '' : pct + '%';
+      }
+    }
+    botaoAviso.hidden = anelAtivo;
+    if (modo === 'baixando') texto.textContent = pct >= 0 ? 'Baixando… pode sair do app' : 'Baixando…';
+    else if (modo === 'pausado') texto.textContent = 'Sem internet. Continua sozinho.';
+    else if (modo === 'pronto') { texto.textContent = 'Atualização baixada.'; botaoAviso.textContent = 'Instalar'; }
+    else if (modo === 'erro') { texto.textContent = 'Falha no download.'; botaoAviso.textContent = 'Tentar de novo'; }
+    else { texto.textContent = 'Há uma versão nova do app.'; botaoAviso.textContent = 'Atualizar'; }
+    botaoAviso.disabled = false;
+    botaoAviso.dataset.modo = modo;
+  }
+
+  function aplicar(e) {
+    if (e.situacao === 'baixando') { mostrar(e.pausado ? 'pausado' : 'baixando', porcentagem(e)); if (e.pausado && anel) anel.hidden = false; iniciarSondagem(); }
+    else { pararSondagem(); if (e.situacao === 'pronto') mostrar('pronto'); else if (e.situacao === 'erro') mostrar('erro'); }
+    return e;
+  }
+  function consultar() { return plugin.estado().then(aplicar); }
+  function iniciarSondagem() { if (!sondagem) sondagem = setInterval(function () { if (!document.hidden) consultar().catch(function () {}); }, 700); }
+  function pararSondagem() { clearInterval(sondagem); sondagem = null; }
+
   function instalarApk() {
-    const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.InstalarApk;
-    if (!baixar) return;
+    if (!baixar) { dizer('Verificando…'); verificar(true); return; }
     if (!plugin) { window.open(baixar, '_blank'); return; } // APK antigo, sem o plugin: abre o navegador
+    if (segundoPlano === false) { instalarLegado(); return; }
+    if (botaoAviso.dataset.modo === 'pronto') {
+      plugin.instalar().catch(function (erro) {
+        const m = erro && erro.message;
+        dizer(m === 'permissao'
+          ? 'Libere "Instalar apps desconhecidos" para o Registros na tela que abriu, volte ao app e toque em Instalar de novo.'
+          : (m || 'Não foi possível abrir o instalador.'), 15000);
+      });
+      return;
+    }
+    botaoAviso.disabled = true;
+    plugin.baixar({ url: baixar }).then(aplicar, function (erro) {
+      botaoAviso.disabled = false;
+      dizer((erro && erro.message) || 'Não foi possível baixar a atualização.', 10000);
+    });
+  }
+
+  // App com o plugin ANTIGO (baixa dentro do app, em primeiro plano). Só serve para a primeira atualização.
+  let baixando = false;
+  function instalarLegado() {
     if (baixando) return;
     baixando = true;
     botaoAviso.disabled = true;
     botaoAviso.textContent = 'Baixando…';
     const fim = function () { baixando = false; botaoAviso.disabled = false; botaoAviso.textContent = 'Atualizar'; };
     plugin.addListener('progresso', function (e) {
-      botaoAviso.textContent = e.total > 0 ? 'Baixando ' + Math.round((e.recebido / e.total) * 100) + '%' : 'Baixando…';
+      const p = porcentagem(e);
+      botaoAviso.textContent = p >= 0 ? 'Baixando ' + p + '%' : 'Baixando…';
     }).then(function (escuta) {
       plugin.instalar({ url: baixar }).then(fim, function (erro) {
         fim();
@@ -90,10 +156,18 @@
     });
   }
 
+  // Descobre se o plugin instalado é o novo (tem estado()) e já mostra um download em andamento ou pronto.
+  function retomar() {
+    if (!plugin) return;
+    plugin.estado().then(function (e) { segundoPlano = true; aplicar(e); }, function () { segundoPlano = false; });
+  }
+  retomar();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && segundoPlano) consultar().catch(function () {}); });
+
   function verificar(manual) {
     return (apk ? buscarRelease() : buscarPublicada()).then(function (publicada) {
       if (apk ? publicada > apk.versao : publicada !== atual) {
-        aviso.hidden = false;
+        if (!(apk && anel && (botaoAviso.dataset.modo === 'baixando' || botaoAviso.dataset.modo === 'pausado' || botaoAviso.dataset.modo === 'pronto'))) mostrar('novo');
         if (manual) dizer('Há uma versão nova (' + (apk ? '1.0.' : '') + publicada + ').');
       } else if (manual) {
         dizer('Você já está na versão mais nova.');
