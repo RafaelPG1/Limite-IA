@@ -271,7 +271,7 @@
       <p id="ev-texto" class="conf-texto ev-texto"></p>
       <div class="ev-campos">
         <div class="campo">
-          <label for="ev-horario">Novo horário <span class="opcional">(vazio = apaga)</span></label>
+          <label for="ev-horario">Novo horário <span class="opcional" data-ev-dica>(vazio = não muda)</span></label>
           <input id="ev-horario" name="horario" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="19 ou 19:30" data-mascara="hora">
         </div>
         <fieldset id="ev-dia" class="ev-dia" hidden>
@@ -282,9 +282,10 @@
             <input id="ev-data" name="data" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="27 ou 27/10" data-mascara="data" aria-label="Outro dia"></label>
         </fieldset>
         <div class="campo">
-          <label for="ev-estado">Novo estado <span class="opcional">(vazio = apaga)</span></label>
+          <label for="ev-estado">Novo estado <span class="opcional" data-ev-dica>(vazio = não muda)</span></label>
           <input id="ev-estado" name="estado" type="text" maxlength="80" autocomplete="off">
         </div>
+        <label class="ev-limpar"><input type="checkbox" id="ev-substituir"> Apagar tudo e substituir</label>
         <p id="ev-erro" class="erro" role="alert" hidden></p>
       </div>
       <div class="modal-rodape modal-rodape-direita">

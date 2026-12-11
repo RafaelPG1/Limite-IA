@@ -557,11 +557,20 @@ test('edição em lote: dia manter / outro dia / só estado / limpar estado', ()
   assert.equal(outro.lista[0].data, '2026-10-30');
   const soEstado = R.editarVarios([base], id, { horario: '8', dia: 'manter', estado: 'Em uso' }, agora);
   assert.deepEqual([soEstado.lista[0].horario, soEstado.lista[0].data, soEstado.lista[0].estado], ['08:00', '2026-10-25', 'Em uso']);
-  const vazios = R.editarVarios([base], id, {}, agora); // campo vazio APAGA
-  assert.deepEqual([vazios.lista[0].horario, vazios.lista[0].estado], ['', ''], 'horário e estado apagados');
-  assert.equal(vazios.registros.length, 1);
-  const semEstado = R.editarVarios([base], id, { horario: '8', dia: 'manter' }, agora);
-  assert.equal(semEstado.lista[0].estado, '', 'estado vazio apaga, não vira LIVRE/OK');
+  // Sem "substituir": campo vazio NÃO mexe.
+  assert.deepEqual(R.editarVarios([base], id, {}, agora).erros, ['nada-a-mudar'], 'tudo vazio sem substituir: nada a mudar');
+  const soEst = R.editarVarios([base], id, { estado: 'LIVRE' }, agora);
+  assert.deepEqual([soEst.lista[0].horario, soEst.lista[0].data, soEst.lista[0].estado], ['08:00', '2026-10-25', 'LIVRE'], 'horário vazio mantém horário e dia');
+  const soHor = R.editarVarios([base], id, { horario: '9', dia: 'manter' }, agora);
+  assert.deepEqual([soHor.lista[0].horario, soHor.lista[0].estado], ['09:00', base.estado], 'estado vazio mantém o estado');
+  // Com "substituir": vazio apaga e o digitado entra.
+  const subst1 = R.editarVarios([base], id, { estado: 'LIVRE', substituir: true }, agora);
+  assert.equal(subst1.lista[0].horario, '', 'horário vazio apagado');
+  assert.equal(subst1.lista[0].estado, 'LIVRE');
+  const subst2 = R.editarVarios([base], id, { substituir: true }, agora);
+  assert.deepEqual([subst2.lista[0].horario, subst2.lista[0].estado], ['', ''], 'tudo vazio + substituir apaga os dois');
+  const subst3 = R.editarVarios([base], id, { horario: '8', dia: 'manter', substituir: true }, agora);
+  assert.equal(subst3.lista[0].estado, '', 'estado vazio + substituir apaga, não vira LIVRE/OK');
   assert.equal(R.editarVarios([base], id, { horario: '8', dia: 'manter', estado: 'OK' }, agora).registros.length, 0, 'sem mudança real: nada alterado');
 });
 
@@ -569,7 +578,8 @@ test('edição em lote: entradas inválidas não mudam nada', () => {
   const agora = hoje(10, 0);
   const a = R.criarRegistro({ nome: 'Ana' }, contador(), agora, []).registro;
   assert.deepEqual(R.editarVarios([a], [a.id], { horario: '25' }, agora).erros, ['horario-invalido']);
-  assert.equal(R.editarVarios([a], [a.id], {}, agora).ok, true, 'tudo vazio é permitido');
+  assert.deepEqual(R.editarVarios([a], [a.id], {}, agora).erros, ['nada-a-mudar']);
+  assert.equal(R.editarVarios([a], [a.id], { substituir: true }, agora).ok, true, 'tudo vazio com substituir é permitido');
   assert.deepEqual(R.editarVarios([a], [], { estado: 'OK' }, agora).erros, ['nenhum-selecionado']);
   assert.deepEqual(R.editarVarios([a], [a.id], { horario: '9', dia: 'outro', data: 'xx' }, agora).erros, ['data-invalida']);
 });

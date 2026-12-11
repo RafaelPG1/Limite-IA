@@ -193,7 +193,8 @@
 
   /*
    * Edição em lote: troca HORÁRIO e ESTADO de vários registros de uma vez.
-   *  Campo vazio APAGA o que já existe (horário vazio apaga horário e dia; estado vazio apaga o estado).
+   *  Campo vazio NÃO MEXE no que o registro já tem. Com m.substituir ligado, o que foi digitado substitui tudo:
+   *  campo vazio apaga (horário vazio apaga horário e dia; estado vazio apaga o estado).
    *  m.horario  novo horário;  m.estado  novo estado;
    *  m.dia      quando há novo horário: 'proximo' (padrão: próxima vez em que ele acontece),
    *             'manter' (cada registro fica com o dia que já tinha) ou 'outro' (o dia de m.data).
@@ -208,6 +209,8 @@
     const horario = cru ? normalizarHorario(cru) : '';
     if (cru && !horario) return { ok: false, erros: ['horario-invalido'] };
     const estado = typeof m.estado === 'string' ? texto(m.estado) : '';
+    const substituir = !!m.substituir;
+    if (!substituir && !horario && !estado) return { ok: false, erros: ['nada-a-mudar'] };
     let dataFixa = '';
     if (horario && m.dia === 'outro') {
       dataFixa = normalizarData(typeof m.data === 'string' ? m.data : '', agora);
@@ -218,9 +221,9 @@
     alvo.forEach(function (r) {
       const dados = {
         nome: r.nome, projeto: r.projeto, obs: r.obs,
-        horario: horario,
-        data: !horario ? '' : m.dia === 'manter' ? r.data : m.dia === 'outro' ? dataFixa : proximaData(horario, agora),
-        estado: estado,
+        horario: horario || (substituir ? '' : r.horario),
+        data: !horario ? (substituir ? '' : r.data) : m.dia === 'manter' ? r.data : m.dia === 'outro' ? dataFixa : proximaData(horario, agora),
+        estado: estado || (substituir ? '' : r.estado),
       };
       const res = editarRegistro(nova, r.id, dados, agora);
       if (!res.ok) return;

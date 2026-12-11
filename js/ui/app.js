@@ -302,6 +302,7 @@
     gatilho.appendChild(seta);
     grupo.appendChild(gatilho);
     let menu = null;
+    grupo.definirRotuloVazio = function (t) { opcoes[0][1] = t; pintar(); };
 
     function pintar() {
       const o = opcoes.filter(function (x) { return x[0] === input.value; })[0] || opcoes[0];
@@ -314,9 +315,25 @@
       menu = null;
       gatilho.setAttribute('aria-expanded', 'false');
       document.removeEventListener('pointerdown', fora, true);
-      window.removeEventListener('resize', fechar);
-      window.removeEventListener('scroll', fechar, true);
+      window.removeEventListener('resize', posicionar);
+      window.removeEventListener('scroll', posicionar, true);
+      if (window.visualViewport) window.visualViewport.removeEventListener('resize', posicionar);
       if (devolverFoco) gatilho.focus();
+    }
+    // Embaixo do campo (ou em cima, se não couber). Reposiciona se a tela mexer (teclado fechando, rolagem), em vez de fechar:
+    // fechar aí "engolia" o primeiro toque. Se um ancestral prende o "fixed", corrige a diferença.
+    function posicionar() {
+      if (!menu) return;
+      menu.style.left = '0px';
+      menu.style.top = '0px';
+      const origem = menu.getBoundingClientRect();
+      const r = gatilho.getBoundingClientRect();
+      const alto = menu.offsetHeight;
+      const altura = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const cabeEmbaixo = r.bottom + 6 + alto <= altura || r.top < alto + 12;
+      menu.style.minWidth = Math.max(r.width, 128) + 'px';
+      menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8)) - origem.left + 'px';
+      menu.style.top = (cabeEmbaixo ? r.bottom + 6 : r.top - alto - 6) - origem.top + 'px';
     }
     function fora(ev) { if (menu && !menu.contains(ev.target) && !gatilho.contains(ev.target)) fechar(false); }
     function escolher(valor) { input.value = valor; pintar(); fechar(true); }
@@ -336,22 +353,14 @@
       if (menu.showPopover) menu.popover = 'manual'; // camada superior: nada corta a lista (nem a janela Editar vários)
       (input.closest('dialog') || document.body).appendChild(menu);
       if (menu.showPopover) menu.showPopover();
-      // Posição: embaixo do campo (ou em cima, se não couber). Se algum ancestral prende o "fixed", corrige a diferença.
-      menu.style.left = '0px';
-      menu.style.top = '0px';
-      const origem = menu.getBoundingClientRect();
-      const r = gatilho.getBoundingClientRect();
-      const alto = menu.offsetHeight;
-      const cabeEmbaixo = r.bottom + 6 + alto <= window.innerHeight || r.top < alto + 12;
-      menu.style.minWidth = Math.max(r.width, 128) + 'px';
-      menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8)) - origem.left + 'px';
-      menu.style.top = (cabeEmbaixo ? r.bottom + 6 : r.top - alto - 6) - origem.top + 'px';
+      posicionar();
       gatilho.setAttribute('aria-expanded', 'true');
       document.addEventListener('pointerdown', fora, true);
-      window.addEventListener('resize', fechar);
-      window.addEventListener('scroll', fechar, true);
+      window.addEventListener('resize', posicionar);
+      window.addEventListener('scroll', posicionar, true);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', posicionar);
       const marcado = menu.querySelector('[aria-selected="true"]') || menu.firstChild;
-      marcado.focus();
+      marcado.focus({ preventScroll: true });
       menu.addEventListener('click', function (ev) { const b = ev.target.closest('.item-estado'); if (b) escolher(b.dataset.valor); });
       menu.addEventListener('keydown', function (ev) {
         const itens = Array.prototype.slice.call(menu.children);
@@ -364,7 +373,11 @@
         itens[(mover + itens.length) % itens.length].focus();
       });
     }
-    gatilho.addEventListener('click', function () { if (menu) fechar(false); else abrir(); });
+    // Abre no toque (pointerdown), não ao soltar: se o campo de cima perde o foco e a tela se mexe, o "click" cairia em outro lugar.
+    // O click só vale para o teclado (Enter/Espaço), que chega com detail 0.
+    gatilho.addEventListener('mousedown', function (ev) { ev.preventDefault(); }); // não deixa o botão roubar o foco da lista que acabou de abrir
+    gatilho.addEventListener('pointerdown', function (ev) { if (ev.button === 0 || ev.pointerType === 'touch') { if (menu) fechar(false); else abrir(); } });
+    gatilho.addEventListener('click', function (ev) { if (ev.detail === 0) { if (menu) fechar(false); else abrir(); } });
     gatilho.addEventListener('keydown', function (ev) {
       if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); abrir(); }
       if (ev.key === 'Escape' && menu) { ev.preventDefault(); ev.stopPropagation(); fechar(true); }
@@ -1146,15 +1159,26 @@
     diaProximo: document.getElementById('ev-dia-proximo'),
     data: document.getElementById('ev-data'),
     estado: document.getElementById('ev-estado'),
+    substituir: document.getElementById('ev-substituir'),
     erro: document.getElementById('ev-erro'),
   };
   seletorEstado(el.estado);
-  seletorEstado(lote.estado);
+  const seletorLote = seletorEstado(lote.estado);
   const MSG_LOTE = {
     'horario-invalido': 'Horário inválido. Use 19 ou 19:30.',
     'data-invalida': 'Dia inválido. Use 27 ou 27/10.',
     'nenhum-selecionado': 'Nenhum registro selecionado.',
+    'nada-a-mudar': 'Preencha o horário ou o estado, ou ligue "Apagar tudo e substituir".',
   };
+
+  // "Vazio" muda de sentido conforme a opção: sem ela não mexe; com ela apaga.
+  function atualizarModoLote() {
+    const apaga = lote.substituir.checked;
+    lote.form.querySelectorAll('[data-ev-dica]').forEach(function (d) { d.textContent = apaga ? '(vazio = apaga)' : '(vazio = não muda)'; });
+    seletorLote.definirRotuloVazio(apaga ? 'Apagar' : 'Não mudar');
+    lote.erro.hidden = true;
+  }
+  lote.substituir.addEventListener('change', atualizarModoLote);
 
   function escolhaDia() { const r = lote.form.querySelector('input[name="ev-dia"]:checked'); return r ? r.value : 'proximo'; }
 
@@ -1173,8 +1197,9 @@
     lote.form.reset();
     lote.erro.hidden = true;
     lote.texto.textContent = 'Vale para ' + (selecionados.size === 1 ? '1 registro' : selecionados.size + ' registros') +
-      '. Campo vazio apaga o que já existe. Nome, projeto e observações não mudam.';
+      '. Campo vazio não muda nada, a não ser que você ligue "Apagar tudo e substituir". Nome, projeto e observações não mudam.';
     atualizarDiaLote();
+    setTimeout(atualizarModoLote, 0); // depois do reset do formulário
     if (typeof lote.dlg.showModal === 'function') lote.dlg.showModal(); else lote.dlg.setAttribute('open', '');
     lote.horario.focus();
   }
@@ -1193,7 +1218,7 @@
     const agora = new Date();
     const antes = new Map(lista.map(function (r) { return [r.id, r]; }));
     const res = R.editarVarios(lista, Array.from(selecionados), {
-      horario: lote.horario.value, dia: escolhaDia(), data: lote.data.value, estado: lote.estado.value,
+      horario: lote.horario.value, dia: escolhaDia(), data: lote.data.value, estado: lote.estado.value, substituir: lote.substituir.checked,
     }, agora);
     if (!res.ok) {
       lote.erro.textContent = MSG_LOTE[res.erros[0]] || 'Não foi possível aplicar.';

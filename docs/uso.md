@@ -48,7 +48,7 @@
 1. Toque em **Editar vários**. Aparece uma caixa em cada registro.
 2. Marque os registros (na caixa ou tocando na linha). **Todos** marca tudo.
 3. Toque em **Editar horário e estado**.
-4. Campo vazio apaga o que já existe (horário vazio apaga o horário; estado vazio apaga o estado). Pode aplicar com tudo vazio. Nome, projeto e observações não mudam.
+4. **Campo vazio não muda nada.** Horário vazio mantém o horário (e o dia) que o registro já tem; estado vazio mantém o estado. Para apagar, ligue **Apagar tudo e substituir**: aí o que você deixar vazio é apagado e o que digitar substitui. Ex.: horário vazio + estado OK + opção ligada = apaga o horário e põe OK; sem a opção = só põe OK. Com tudo vazio e a opção desligada, o app avisa que não há nada a mudar. Nome, projeto e observações nunca mudam.
 5. Com horário novo, escolha o dia: próxima vez que o horário acontece, manter o dia de cada um, ou outro dia.
 
 ## Anotações (por registro)
