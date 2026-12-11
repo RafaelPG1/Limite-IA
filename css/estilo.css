@@ -1268,3 +1268,8 @@ tbody tr:not(.editando) td, tbody tr:not(.editando):hover td { background: trans
 .item-estado[aria-selected="true"]::after { content: "✓"; margin-inline-start: auto; padding-inline-start: 1rem; font-weight: 700; }
 @keyframes menu-estado-entra { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .menu-estado { animation: none; } .gatilho-seta { transition: none; } }
+
+/* Editar vários: só a linha/cartão inteiro é contornado, nunca cada célula (vale no celular e no notebook). */
+.modo-selecao tbody tr.selecionado td, .modo-selecao tbody tr.selecionado td:first-child, .modo-selecao tbody tr.selecionado td:last-child { box-shadow: none; }
+.modo-selecao tbody tr.selecionado { box-shadow: inset 0 0 0 1.5px oklch(0.62 0.14 285 / 0.85); }
+@media (max-width: 900px) { .modo-selecao tbody tr:not(.editando) td.acoes { display: none; } }
