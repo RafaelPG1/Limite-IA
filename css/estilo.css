@@ -1244,6 +1244,7 @@ tbody tr:not(.editando) td, tbody tr:not(.editando):hover td { background: trans
 }
 .gatilho-estado:hover { border-color: var(--tinta-2); }
 .gatilho-estado:focus-visible, .gatilho-estado[aria-expanded="true"] { outline: none; border-color: var(--anel); box-shadow: 0 0 0 3px color-mix(in oklch, var(--anel) 28%, transparent); }
+.gatilho-estado.opcao-nao-mudar,
 .gatilho-estado.opcao-nenhum { color: var(--tinta-2); font-weight: 450; }
 .gatilho-estado.opcao-livre { color: var(--livre-fundo); }
 .gatilho-estado.opcao-ok { color: var(--azul-fundo); }
@@ -1260,6 +1261,7 @@ tbody tr:not(.editando) td, tbody tr:not(.editando):hover td { background: trans
   background: transparent; color: var(--tinta-2); font: inherit; font-weight: 650; text-align: left; cursor: pointer;
 }
 .item-estado::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; opacity: 0.85; flex: none; }
+.item-estado.opcao-nao-mudar::before,
 .item-estado.opcao-nenhum::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
 .item-estado.opcao-livre { color: var(--livre-fundo); }
 .item-estado.opcao-ok { color: var(--azul-fundo); }

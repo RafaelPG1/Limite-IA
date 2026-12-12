@@ -201,6 +201,8 @@
    * Nome, projeto e observação nunca mudam. Tudo ou nada: se algo for inválido, nenhum registro muda.
    * Devolve { ok, lista, registros } (registros = só os que de fato mudaram) ou { ok:false, erros }.
    */
+  const NENHUM_ESTADO = '__nenhum__';
+
   function editarVarios(lista, ids, m, agora) {
     const alvo = lista.filter(function (r) { return ids.indexOf(r.id) !== -1; });
     if (!alvo.length) return { ok: false, erros: ['nenhum-selecionado'] };
@@ -208,9 +210,11 @@
     const cru = typeof m.horario === 'string' ? m.horario.trim() : '';
     const horario = cru ? normalizarHorario(cru) : '';
     if (cru && !horario) return { ok: false, erros: ['horario-invalido'] };
-    const estado = typeof m.estado === 'string' ? texto(m.estado) : '';
+    // estado: vazio = não muda; NENHUM_ESTADO = limpa; senão o valor novo. "substituir" só apaga o horário (e o dia) quando ele vem vazio.
+    const limpaEstado = m.estado === NENHUM_ESTADO;
+    const estado = limpaEstado || typeof m.estado !== 'string' ? '' : texto(m.estado);
     const substituir = !!m.substituir;
-    if (!substituir && !horario && !estado) return { ok: false, erros: ['nada-a-mudar'] };
+    if (!substituir && !horario && !estado && !limpaEstado) return { ok: false, erros: ['nada-a-mudar'] };
     let dataFixa = '';
     if (horario && m.dia === 'outro') {
       dataFixa = normalizarData(typeof m.data === 'string' ? m.data : '', agora);
@@ -223,7 +227,7 @@
         nome: r.nome, projeto: r.projeto, obs: r.obs,
         horario: horario || (substituir ? '' : r.horario),
         data: !horario ? (substituir ? '' : r.data) : m.dia === 'manter' ? r.data : m.dia === 'outro' ? dataFixa : proximaData(horario, agora),
-        estado: estado || (substituir ? '' : r.estado),
+        estado: limpaEstado ? '' : estado || r.estado,
       };
       const res = editarRegistro(nova, r.id, dados, agora);
       if (!res.ok) return;
@@ -443,6 +447,7 @@
     criarRegistro: criarRegistro,
     editarRegistro: editarRegistro,
     editarVarios: editarVarios,
+    NENHUM_ESTADO: NENHUM_ESTADO,
     removerRegistro: removerRegistro,
     restaurarRegistro: restaurarRegistro,
     horarioAtingido: horarioAtingido,

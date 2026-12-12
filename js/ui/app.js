@@ -285,9 +285,11 @@
    * ganha uma opção própria para não se perder ao editar. A lista é criada só quando abre, fora das tabelas
    * e caixas (para nada cortar), dentro do <dialog> quando o campo está numa janela.
    */
-  function seletorEstado(input) {
+  function seletorEstado(input, comNaoMudar) {
     const inicial = R.normalizarEstado((input.value || '').trim());
-    const opcoes = [['', 'Nenhum', 'nenhum'], ['LIVRE', 'LIVRE', 'livre'], ['OK', 'OK', 'ok']];
+    // Com "comNaoMudar" (Editar vários): '' = Não mudar e NENHUM_ESTADO = apagar o estado.
+    const opcoes = (comNaoMudar ? [['', 'Não mudar', 'nao-mudar'], [R.NENHUM_ESTADO, 'Nenhum', 'nenhum']] : [['', 'Nenhum', 'nenhum']])
+      .concat([['LIVRE', 'LIVRE', 'livre'], ['OK', 'OK', 'ok']]);
     if (inicial && !R.tipoEstado(inicial)) opcoes.push([inicial, inicial, 'outro']);
     const grupo = criar('div', 'seletor-estado');
     const gatilho = criar('button', 'gatilho-estado');
@@ -302,7 +304,7 @@
     gatilho.appendChild(seta);
     grupo.appendChild(gatilho);
     let menu = null;
-    grupo.definirRotuloVazio = function (t) { opcoes[0][1] = t; pintar(); };
+    grupo.repintar = pintar;
 
     function pintar() {
       const o = opcoes.filter(function (x) { return x[0] === input.value; })[0] || opcoes[0];
@@ -1163,19 +1165,19 @@
     erro: document.getElementById('ev-erro'),
   };
   seletorEstado(el.estado);
-  const seletorLote = seletorEstado(lote.estado);
+  const seletorLote = seletorEstado(lote.estado, true);
   const MSG_LOTE = {
     'horario-invalido': 'Horário inválido. Use 19 ou 19:30.',
     'data-invalida': 'Dia inválido. Use 27 ou 27/10.',
     'nenhum-selecionado': 'Nenhum registro selecionado.',
-    'nada-a-mudar': 'Preencha o horário ou o estado, ou ligue "Apagar tudo e substituir".',
+    'nada-a-mudar': 'Preencha o horário, escolha um estado ou ligue "Apagar o horário se vazio".',
   };
 
   // "Vazio" muda de sentido conforme a opção: sem ela não mexe; com ela apaga.
   function atualizarModoLote() {
     const apaga = lote.substituir.checked;
     lote.form.querySelectorAll('[data-ev-dica]').forEach(function (d) { d.textContent = apaga ? '(vazio = apaga)' : '(vazio = não muda)'; });
-    seletorLote.definirRotuloVazio(apaga ? 'Apagar' : 'Não mudar');
+    seletorLote.repintar();
     lote.erro.hidden = true;
   }
   lote.substituir.addEventListener('change', atualizarModoLote);
@@ -1197,7 +1199,7 @@
     lote.form.reset();
     lote.erro.hidden = true;
     lote.texto.textContent = 'Vale para ' + (selecionados.size === 1 ? '1 registro' : selecionados.size + ' registros') +
-      '. Campo vazio não muda nada, a não ser que você ligue "Apagar tudo e substituir". Nome, projeto e observações não mudam.';
+      '. Horário vazio não muda nada, a não ser que você ligue "Apagar o horário se vazio"; no estado, escolha "Não mudar" ou "Nenhum" (apaga). Nome, projeto e observações não mudam.';
     atualizarDiaLote();
     setTimeout(atualizarModoLote, 0); // depois do reset do formulário
     if (typeof lote.dlg.showModal === 'function') lote.dlg.showModal(); else lote.dlg.setAttribute('open', '');

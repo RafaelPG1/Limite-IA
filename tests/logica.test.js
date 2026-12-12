@@ -568,9 +568,12 @@ test('edição em lote: dia manter / outro dia / só estado / limpar estado', ()
   assert.equal(subst1.lista[0].horario, '', 'horário vazio apagado');
   assert.equal(subst1.lista[0].estado, 'LIVRE');
   const subst2 = R.editarVarios([base], id, { substituir: true }, agora);
-  assert.deepEqual([subst2.lista[0].horario, subst2.lista[0].estado], ['', ''], 'tudo vazio + substituir apaga os dois');
-  const subst3 = R.editarVarios([base], id, { horario: '8', dia: 'manter', substituir: true }, agora);
-  assert.equal(subst3.lista[0].estado, '', 'estado vazio + substituir apaga, não vira LIVRE/OK');
+  assert.deepEqual([subst2.lista[0].horario, subst2.lista[0].estado], ['', base.estado], 'substituir apaga só o horário; estado vazio = não muda');
+  const nen = R.editarVarios([base], id, { estado: R.NENHUM_ESTADO }, agora);
+  assert.equal(nen.ok, true, 'Nenhum sozinho é uma mudança válida');
+  assert.deepEqual([nen.lista[0].horario, nen.lista[0].estado], [base.horario, ''], 'Nenhum apaga o estado e mantém o horário');
+  const nen2 = R.editarVarios([base], id, { horario: '8', dia: 'manter', estado: R.NENHUM_ESTADO }, agora);
+  assert.deepEqual([nen2.lista[0].horario, nen2.lista[0].estado], ['08:00', ''], 'horário novo + Nenhum');
   assert.equal(R.editarVarios([base], id, { horario: '8', dia: 'manter', estado: 'OK' }, agora).registros.length, 0, 'sem mudança real: nada alterado');
 });
 
