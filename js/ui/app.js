@@ -343,7 +343,13 @@
       if (menu) return;
       // Teclado do celular aberto num campo de texto cobre a lista: tira o foco do campo para ele fechar. A lista se reposiciona sozinha (resize).
       const ativo = document.activeElement;
-      if (ativo && ativo !== gatilho && ativo.matches && ativo.matches('input, textarea')) ativo.blur();
+      if (ativo && ativo !== gatilho && ativo.matches && ativo.matches('input, textarea')) {
+        // No Android só o blur() às vezes não fecha o teclado; "somente leitura" por um instante garante.
+        const eraLeitura = ativo.readOnly;
+        ativo.readOnly = true;
+        ativo.blur();
+        if (!eraLeitura) setTimeout(function () { ativo.readOnly = false; }, 300);
+      }
       menu = criar('div', 'menu-estado');
       menu.setAttribute('role', 'listbox');
       menu.setAttribute('aria-label', 'Estado');
