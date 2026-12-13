@@ -425,6 +425,25 @@
     return input;
   }
 
+  // Botão "+5h" dentro do campo de horário, à direita (06:30 + 5h = 11:30). Envolve o campo que já está na página.
+  function atalhosHoras(input) {
+    const caixa = criar('span', 'campo-hora');
+    input.parentNode.insertBefore(caixa, input);
+    caixa.appendChild(input);
+    const b = criar('button', 'atalho-hora', '+5h');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Somar 5 horas ao horário');
+    // Não rouba o foco do campo (o teclado não pisca) e vale já no toque.
+    b.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+    b.addEventListener('click', function () {
+      const novo = R.somarHoras(input.value, 5);
+      if (!novo) { input.focus(); return; } // vazio ou inválido: nada a somar
+      input.value = novo;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    caixa.appendChild(b);
+  }
+
   // Campo de edição com máscara (horário ou data), com seu rótulo e a mensagem de erro.
   function entradaMascarada(td, nome, rotulo, opcional, valor, tipoMascara, placeholder, tamanho) {
     const input = criar('input');
@@ -437,6 +456,7 @@
     input.autocomplete = 'off';
     input.dataset.mascara = tipoMascara;
     td.appendChild(comRotulo(rotulo, opcional, input));
+    if (tipoMascara === 'hora') atalhosHoras(input);
     td.appendChild(mensagemErro(nome));
   }
 
@@ -1174,7 +1194,9 @@
     erro: document.getElementById('ev-erro'),
   };
   seletorEstado(el.estado);
+  atalhosHoras(el.horario);
   const seletorLote = seletorEstado(lote.estado, true);
+  atalhosHoras(lote.horario);
   const MSG_LOTE = {
     'horario-invalido': 'Horário inválido. Use 19 ou 19:30.',
     'data-invalida': 'Dia inválido. Use 27 ou 27/10.',

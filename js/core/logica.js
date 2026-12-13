@@ -68,6 +68,14 @@
     return dois(h) + ':' + dois(min);
   }
 
+  // Soma horas (ou minutos) a um horário e dá a volta na meia-noite: somarHoras('06:30', 5) -> '11:30'; ('22', 5) -> '03:00'. Inválido/vazio -> ''.
+  function somarHoras(valor, horas) {
+    const h = normalizarHorario(valor);
+    if (!h || typeof horas !== 'number' || !isFinite(horas)) return '';
+    const total = ((Number(h.slice(0, 2)) * 60 + Number(h.slice(3)) + Math.round(horas * 60)) % 1440 + 1440) % 1440;
+    return dois(Math.floor(total / 60)) + ':' + dois(total % 60);
+  }
+
   /*
    * Aceita, como o usuário digita:
    *   "27"         -> dia 27 do mês e ano atuais
@@ -447,6 +455,7 @@
     criarRegistro: criarRegistro,
     editarRegistro: editarRegistro,
     editarVarios: editarVarios,
+    somarHoras: somarHoras,
     NENHUM_ESTADO: NENHUM_ESTADO,
     removerRegistro: removerRegistro,
     restaurarRegistro: restaurarRegistro,

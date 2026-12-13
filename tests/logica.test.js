@@ -586,3 +586,11 @@ test('edição em lote: entradas inválidas não mudam nada', () => {
   assert.deepEqual(R.editarVarios([a], [], { estado: 'OK' }, agora).erros, ['nenhum-selecionado']);
   assert.deepEqual(R.editarVarios([a], [a.id], { horario: '9', dia: 'outro', data: 'xx' }, agora).erros, ['data-invalida']);
 });
+
+test('somarHoras soma e dá a volta na meia-noite', () => {
+  assert.equal(R.somarHoras('06:00', 5), '11:00');
+  assert.equal(R.somarHoras('6:30', 5), '11:30');
+  assert.equal(R.somarHoras('22', 5), '03:00');
+  assert.equal(R.somarHoras('', 5), '');
+  assert.equal(R.somarHoras('25:00', 1), '');
+});
