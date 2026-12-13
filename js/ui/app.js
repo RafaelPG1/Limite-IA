@@ -341,6 +341,9 @@
     function escolher(valor) { input.value = valor; pintar(); fechar(true); }
     function abrir() {
       if (menu) return;
+      // Teclado do celular aberto num campo de texto cobre a lista: tira o foco do campo para ele fechar. A lista se reposiciona sozinha (resize).
+      const ativo = document.activeElement;
+      if (ativo && ativo !== gatilho && ativo.matches && ativo.matches('input, textarea')) ativo.blur();
       menu = criar('div', 'menu-estado');
       menu.setAttribute('role', 'listbox');
       menu.setAttribute('aria-label', 'Estado');
