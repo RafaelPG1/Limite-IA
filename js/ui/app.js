@@ -436,8 +436,11 @@
     // Não rouba o foco do campo (o teclado não pisca) e vale já no toque.
     b.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
     b.addEventListener('click', function () {
-      const novo = R.somarHoras(input.value, 5);
-      if (!novo) { input.focus(); return; } // vazio ou inválido: nada a somar
+      // Vazio: parte da hora de agora (agora + 5h). Texto inválido: não mexe.
+      let base = input.value;
+      if (!base.trim()) { const d = new Date(); base = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); }
+      const novo = R.somarHoras(base, 5);
+      if (!novo) { input.focus(); return; }
       input.value = novo;
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
