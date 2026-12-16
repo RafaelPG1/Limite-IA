@@ -445,6 +445,18 @@
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     caixa.appendChild(b);
+    // Limpar: só o horário. Aparece apenas com o campo preenchido (CSS :placeholder-shown, por isso o placeholder nunca fica vazio).
+    if (!input.placeholder) input.placeholder = ' ';
+    const l = criar('button', 'atalho-hora atalho-limpar', '×');
+    l.type = 'button';
+    l.title = 'Limpar horário';
+    l.setAttribute('aria-label', 'Limpar horário');
+    l.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+    l.addEventListener('click', function () {
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    caixa.appendChild(l);
   }
 
   // Campo de edição com máscara (horário ou data), com seu rótulo e a mensagem de erro.
