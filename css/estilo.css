@@ -1315,11 +1315,12 @@ tbody tr:not(.editando) td, tbody tr:not(.editando):hover td { background: trans
 
 /* Limpar horário: círculo ao lado do +5h, só com o campo preenchido */
 .campo-hora input:not(:placeholder-shown) { padding-right: 5.9rem; }
-.atalho-hora { right: 0.4rem; }
+.atalho-hora { right: 2.8rem; }
 .atalho-limpar {
-  right: 3.55rem; width: 1.875rem; padding: 0; font-size: 1.25rem; font-weight: 400; display: grid; place-items: center; padding-bottom: 0.125rem;
+  right: 0.4rem; width: 1.875rem; padding: 0; font-size: 1.25rem; font-weight: 400; display: grid; place-items: center; padding-bottom: 0.125rem;
   color: var(--tinta-2); background: color-mix(in oklab, var(--tinta-2) 16%, transparent);
 }
 .atalho-limpar:hover { background: color-mix(in oklab, var(--tinta-2) 28%, transparent); color: var(--tinta); }
 .atalho-limpar:active { background: color-mix(in oklab, var(--tinta-2) 36%, transparent); }
 .campo-hora input:placeholder-shown ~ .atalho-limpar { display: none; }
+.campo-hora input:placeholder-shown ~ .atalho-hora:not(.atalho-limpar) { right: 0.4rem; } /* sem ×, o +5h fica no canto */
