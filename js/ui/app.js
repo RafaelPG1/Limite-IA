@@ -439,8 +439,9 @@
       // Vazio: parte da hora de agora (agora + 5h). Texto inválido: não mexe.
       let base = input.value;
       if (!base.trim()) { const d = new Date(); base = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); }
-      const novo = R.somarHoras(base, 5);
-      if (!novo) { input.focus(); return; }
+      const soma = R.somarHoras(base, 5);
+      if (!soma) { input.focus(); return; }
+      const novo = soma.slice(0, 4) + '0'; // minutos sempre terminam em 0 (12:45 -> 12:40), também no horário digitado
       input.value = novo;
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
