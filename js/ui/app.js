@@ -313,8 +313,12 @@
     }
     function fechar(devolverFoco) {
       if (!menu) return;
-      menu.remove();
+      const saindo = menu;
       menu = null;
+      if (saindo.animate && !SEM_MOVIMENTO.matches) {
+        saindo.style.pointerEvents = 'none';
+        saindo.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-3px) scale(0.98)' }], { duration: 110, easing: 'ease-in' }).onfinish = function () { saindo.remove(); };
+      } else saindo.remove();
       gatilho.setAttribute('aria-expanded', 'false');
       document.removeEventListener('pointerdown', fora, true);
       window.removeEventListener('resize', posicionar);
@@ -598,6 +602,7 @@
     el.vazio.hidden = !vazia;
     el.caixa.hidden = vazia;
     el.barraOrdem.hidden = vazia;
+    el.novoCaixa.classList.toggle('sem-fechar', vazia); // sem registros não há botão "Novo registro" para reabrir: o × some
     if (vazia && !el.novoCaixa.classList.contains('aberto')) abrirFormNovo(true); // sem registros, o formulário já aparece
     atualizarResumo(new Date());
   }
@@ -647,6 +652,22 @@
     atualizarResumo(new Date());
   });
 
+  /* ---------- Movimento ---------- */
+  const SEM_MOVIMENTO = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  // Linha que sai: some e fecha o vão (altura), em vez de a lista "pular" para cima.
+  function sairLinha(tr) {
+    if (SEM_MOVIMENTO.matches || !tr.animate) { tr.remove(); return; }
+    const h = tr.getBoundingClientRect().height;
+    tr.style.pointerEvents = 'none';
+    tr.style.overflow = 'hidden';
+    const a = tr.animate([
+      { opacity: 1, transform: 'none', height: h + 'px' },
+      { opacity: 0, transform: 'translateX(0.75rem)', height: h + 'px', offset: 0.5 },
+      { opacity: 0, transform: 'translateX(0.75rem)', height: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }
+    ], { duration: 340, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+    a.onfinish = function () { tr.remove(); };
+  }
+
   /* ---------- Celular: nunca abrir o teclado sozinho ---------- */
   // No toque, o teclado só abre quando a pessoa toca num campo de texto. No computador o foco automático continua.
   const TOQUE = window.matchMedia ? window.matchMedia('(pointer: coarse)') : { matches: false };
@@ -667,6 +688,12 @@
     if (abrir) setTimeout(function () { foco(el.nome); }, 120);
   }
   el.abrirNovo.addEventListener('click', function () { abrirFormNovo(!el.novoCaixa.classList.contains('aberto')); });
+  // Fechar sem o botão "Novo registro": ×, ou Esc com o foco dentro do formulário. O foco volta ao botão que abriu.
+  function fecharFormNovo() { abrirFormNovo(false); el.abrirNovo.focus(); }
+  document.getElementById('fechar-novo').addEventListener('click', fecharFormNovo);
+  el.novoCaixa.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !ev.defaultPrevented && !document.querySelector('.menu-estado')) { ev.preventDefault(); fecharFormNovo(); }
+  });
 
   /* ---------- Ordenar por horário ou por nome ---------- */
   function mostrarModoOrdem() {
@@ -1091,6 +1118,9 @@
     const nova = montarLinha(res.registro);
     tr.replaceWith(nova);
     aplicarLista(ordenarLista(lista)); // nome ou estado podem ter mudado: reposiciona a linha
+    const salva = el.corpo.querySelector('tr[data-id="' + res.registro.id + '"]') || nova;
+    salva.classList.add('salvo'); // anel rápido: confirma que salvou
+    setTimeout(function () { salva.classList.remove('salvo'); }, 900);
     atualizarResumo(new Date());
     nova.querySelector('[data-acao="editar"]').focus();
     mostrarLinha(res.registro.id);
@@ -1137,7 +1167,7 @@
     enviarApagar(res.removido.id);
     registrar('excluido', res.removido);
     jaAtingido.delete(res.removido.id);
-    tr.remove();
+    sairLinha(tr);
     atualizarVazio();
     ultimoExcluido = { registro: res.removido, indice: res.indice, notas: notasDe() ? notasDe().tirar(res.removido.id) : [] };
     mostrarToast('Excluído: ' + res.removido.nome);
@@ -1309,14 +1339,20 @@
   /* ---------- Desfazer exclusão ---------- */
   function mostrarToast(mensagem) {
     el.toastTexto.textContent = mensagem;
+    clearTimeout(timerSaidaToast);
+    el.toast.classList.remove('saindo');
     el.toast.hidden = false;
     clearTimeout(timerToast);
     timerToast = setTimeout(esconderToast, 7000);
   }
 
+  let timerSaidaToast = null;
   function esconderToast() {
-    el.toast.hidden = true;
     ultimoExcluido = null;
+    if (el.toast.hidden || el.toast.classList.contains('saindo')) return;
+    if (SEM_MOVIMENTO.matches) { el.toast.hidden = true; return; }
+    el.toast.classList.add('saindo'); // sai em 180 ms (mais rápido que entra)
+    timerSaidaToast = setTimeout(function () { el.toast.hidden = true; el.toast.classList.remove('saindo'); }, 180);
   }
 
   el.desfazer.addEventListener('click', function () {

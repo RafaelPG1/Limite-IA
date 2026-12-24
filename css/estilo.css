@@ -1324,3 +1324,65 @@ tbody tr:not(.editando) td, tbody tr:not(.editando):hover td { background: trans
 .atalho-limpar:active { background: color-mix(in oklab, var(--tinta-2) 36%, transparent); }
 .campo-hora input:placeholder-shown ~ .atalho-limpar { display: none; }
 .campo-hora input:placeholder-shown ~ .atalho-hora:not(.atalho-limpar) { right: 0.4rem; } /* sem ×, o +5h fica no canto */
+
+/* =====================================================================
+   Movimento. Regras: entrar com desaceleração (expo), sair mais rápido,
+   só transform/opacity, e quem está na tela nunca "pula".
+   ===================================================================== */
+
+/* --- Formulário de novo registro: cabeçalho com × e abertura em duas camadas (caixa cresce, conteúdo aparece logo depois) --- */
+.novo-topo { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; margin: -0.25rem -0.25rem -0.125rem 0; }
+.novo-titulo { margin: 0; font-size: 1rem; font-weight: 650; letter-spacing: -0.01em; }
+.novo-caixa { transition: grid-template-rows 0.3s cubic-bezier(0.4, 0, 1, 1), margin-bottom 0.3s cubic-bezier(0.4, 0, 1, 1); }
+.novo-caixa.aberto { transition: grid-template-rows 0.46s var(--ease), margin-bottom 0.46s var(--ease); }
+.novo-miolo {
+  opacity: 0; transform: translateY(-0.5rem) scale(0.985); transform-origin: top center;
+  transition: opacity 0.14s ease-in, transform 0.22s ease-in;
+}
+.novo-caixa.aberto .novo-miolo {
+  opacity: 1; transform: none;
+  transition: opacity 0.32s var(--ease) 0.07s, transform 0.5s var(--ease) 0.03s;
+}
+/* O foco/sombra dos campos não deve ser cortado pela caixa que anima */
+.novo-miolo { padding: 0.25rem; margin: -0.25rem; }
+
+/* --- Janelas: entram e SAEM com transição (display/overlay discretos). Sem suporte, ficam as animações antigas. --- */
+@supports (transition-behavior: allow-discrete) {
+  .modal[open] { animation: none; }
+  .modal::backdrop { animation: none; }
+  .modal {
+    opacity: 0; transform: translateY(0.5rem) scale(0.98);
+    transition: opacity 0.16s ease-in, transform 0.2s ease-in, overlay 0.2s allow-discrete, display 0.2s allow-discrete;
+  }
+  .modal[open] { opacity: 1; transform: none; transition: opacity 0.26s var(--ease), transform 0.4s var(--ease), overlay 0.2s allow-discrete, display 0.2s allow-discrete; }
+  @starting-style { .modal[open] { opacity: 0; transform: translateY(0.75rem) scale(0.97); } }
+  .modal::backdrop { opacity: 0; transition: opacity 0.2s ease-in, overlay 0.2s allow-discrete, display 0.2s allow-discrete; }
+  .modal[open]::backdrop { opacity: 1; transition: opacity 0.3s ease-out, overlay 0.2s allow-discrete, display 0.2s allow-discrete; }
+  @starting-style { .modal[open]::backdrop { opacity: 0; } }
+  @media (max-width: 560px) {
+    .modal:not(.modal-pequeno), .modal:not(.modal-pequeno)[open] { animation: none; }
+    .modal:not(.modal-pequeno) { transform: translateY(100%); opacity: 1; transition: transform 0.22s cubic-bezier(0.4, 0, 1, 1), overlay 0.22s allow-discrete, display 0.22s allow-discrete; }
+    .modal:not(.modal-pequeno)[open] { transform: none; transition: transform 0.42s var(--ease), overlay 0.22s allow-discrete, display 0.22s allow-discrete; }
+    @starting-style { .modal:not(.modal-pequeno)[open] { transform: translateY(100%); } }
+  }
+}
+
+/* --- Edição de uma linha: o formulário "abre" no lugar; ao salvar, um anel rápido confirma --- */
+tr.editando { animation: editar-entra 0.3s var(--ease); }
+@keyframes editar-entra { from { opacity: 0; transform: scale(0.988) translateY(-0.25rem); } }
+tr.salvo { animation: salvo-anel 0.9s var(--ease); }
+@keyframes salvo-anel {
+  from { box-shadow: 0 0 0 2px oklch(0.72 0.15 285 / 0.75), 0 0 0 7px oklch(0.72 0.15 285 / 0.18); }
+  to { box-shadow: 0 0 0 2px oklch(0.72 0.15 285 / 0), 0 0 0 7px oklch(0.72 0.15 285 / 0); }
+}
+
+/* --- Aviso "Excluído": sai mais rápido do que entra --- */
+.toast.saindo { animation: sair-toast 0.18s cubic-bezier(0.4, 0, 1, 1) forwards; }
+@keyframes sair-toast { to { opacity: 0; transform: translate(-50%, 0.5rem) scale(0.98); } }
+
+/* --- Toque: resposta imediata ao apertar botões e linhas --- */
+@media (prefers-reduced-motion: reduce) {
+  .novo-miolo, .novo-caixa, .novo-caixa.aberto { transition: none !important; }
+}
+
+.novo-caixa.sem-fechar #fechar-novo { display: none; }

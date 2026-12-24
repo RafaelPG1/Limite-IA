@@ -75,6 +75,12 @@
 
     <div id="novo-caixa" class="novo-caixa" inert><div class="novo-miolo">
     <form id="form-novo" class="novo" novalidate>
+      <div class="novo-topo">
+        <h2 class="novo-titulo">Novo registro</h2>
+        <button type="button" id="fechar-novo" class="botao botao-sutil" aria-label="Fechar formulário">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+        </button>
+      </div>
       <div class="campo campo-nome">
         <label for="novo-nome">Nome</label>
         <input id="novo-nome" name="nome" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" required aria-describedby="erro-novo">
