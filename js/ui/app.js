@@ -673,10 +673,24 @@
   const TOQUE = window.matchMedia ? window.matchMedia('(pointer: coarse)') : { matches: false };
   function foco(campo) { if (!TOQUE.matches && campo) campo.focus(); }
   // showModal() foca o primeiro campo do diálogo; no toque o campo fica "somente leitura" por um instante, para o teclado não abrir.
+  // De onde a janela "cresce": o centro do último botão tocado (o diálogo abre saindo dele, não do nada).
+  let origemToque = null;
+  document.addEventListener('pointerdown', function (ev) {
+    const b = ev.target.closest && ev.target.closest('button');
+    if (b) { const r = b.getBoundingClientRect(); origemToque = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  }, true);
+  function origemDaJanela(d) {
+    if (origemToque && d.offsetWidth) {
+      d.style.setProperty('--ox', Math.round(origemToque.x - d.offsetLeft) + 'px');
+      d.style.setProperty('--oy', Math.round(origemToque.y - d.offsetTop) + 'px');
+    }
+  }
+  window.origemDaJanela = origemDaJanela;
   function abrirModal(d) {
     const campos = TOQUE.matches ? Array.prototype.slice.call(d.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea')).filter(function (c) { return !c.readOnly; }) : [];
     campos.forEach(function (c) { c.readOnly = true; });
     if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+    origemDaJanela(d);
     if (campos.length) { if (campos.indexOf(document.activeElement) !== -1) document.activeElement.blur(); campos.forEach(function (c) { c.readOnly = false; }); }
   }
 
@@ -1085,7 +1099,7 @@
     usar.onclick = function () { fechar(); salvarEdicao(tr, sugerida); };
     voltar.onclick = function () { fechar(); const c = tr.querySelector('input[name="data"]'); if (c) c.focus(); };
     dlg.onclose = function () { manter.onclick = usar.onclick = voltar.onclick = null; };
-    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    abrirModal(dlg);
     usar.focus(); // Enter confirma o próximo dia; Esc ou "Voltar" deixam digitar outra data
     return true;
   }
@@ -1154,7 +1168,7 @@
     };
     dlg.onclick = function (ev) { if (ev.target === dlg) cancelar.onclick(); };
     confirmar.onclick = function () { fechar(); excluirAgora(tr); };
-    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    abrirModal(dlg);
     cancelar.focus();
   }
 

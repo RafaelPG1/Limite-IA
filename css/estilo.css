@@ -1386,3 +1386,79 @@ tr.salvo { animation: salvo-anel 0.9s var(--ease); }
 }
 
 .novo-caixa.sem-fechar #fechar-novo { display: none; }
+
+/* =====================================================================
+   Movimento v2: mola (overshoot), janelas que crescem do botão que as abriu,
+   campos que entram em sequência, botões que "apertam" e voltam com mola.
+   linear() = curva de mola; sem suporte, ficam as curvas simples de cima.
+   ===================================================================== */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --mola: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.5%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+    --mola-leve: linear(0, 0.12 4%, 0.46 10%, 0.82 17%, 1.02 25%, 1.05 31%, 1.02 40%, 0.995 52%, 1.002 68%, 1);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* --- Botões: apertam e voltam com mola --- */
+    .botao, .segmento, .filtro { transition-property: background-color, border-color, color, box-shadow, scale; transition-duration: 0.2s, 0.2s, 0.2s, 0.25s, 0.5s; transition-timing-function: var(--ease), var(--ease), ease, var(--ease), var(--mola); }
+    .botao:active, .segmento:active, .filtro:active { transform: none; scale: 0.93; transition-duration: 0.2s, 0.2s, 0.2s, 0.25s, 0.09s; transition-timing-function: var(--ease), var(--ease), ease, var(--ease), ease-out; }
+    .botao-primario:hover { scale: 1.025; }
+    .botao-primario:active { scale: 0.93; }
+
+    /* "+" do Novo registro gira e vira "×" com o formulário aberto */
+    #abrir-novo svg { transition: rotate 0.55s var(--mola); }
+    #abrir-novo[aria-expanded="true"] svg { rotate: 135deg; }
+
+    /* Brilho que cruza o botão principal ao passar o mouse */
+    .botao-primario { position: relative; overflow: hidden; isolation: isolate; }
+    .botao-primario::after {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background: linear-gradient(105deg, transparent 35%, oklch(1 0 0 / 0.22) 50%, transparent 65%);
+      translate: -120% 0; transition: translate 0s;
+    }
+    @media (hover: hover) { .botao-primario:hover::after { translate: 120% 0; transition: translate 0.7s var(--ease); } }
+
+    /* --- Formulário novo: a caixa abre com mola e os campos entram em sequência --- */
+    .novo-caixa.aberto .novo-miolo { transition: opacity 0.25s var(--ease) 0.05s, transform 0.7s var(--mola); }
+    .novo-miolo { transform: translateY(-0.75rem) scale(0.97); }
+    .novo-caixa.aberto .novo > * { animation: campo-entra 0.6s var(--mola-leve) both; }
+    .novo-caixa.aberto .novo > :nth-child(2) { animation-delay: 0.06s; }
+    .novo-caixa.aberto .novo > :nth-child(3) { animation-delay: 0.1s; }
+    .novo-caixa.aberto .novo > :nth-child(4) { animation-delay: 0.14s; }
+    .novo-caixa.aberto .novo > :nth-child(5) { animation-delay: 0.18s; }
+    .novo-caixa.aberto .novo > :nth-child(6) { animation-delay: 0.22s; }
+    .novo-caixa.aberto .novo > :nth-child(n+7) { animation-delay: 0.26s; }
+
+    /* --- Linha em edição: abre com mola, campos em sequência --- */
+    tr.editando { animation: editar-mola 0.55s var(--mola); }
+    tr.editando td { animation: campo-entra 0.55s var(--mola-leve) both; }
+    tr.editando td:nth-child(2) { animation-delay: 0.04s; }
+    tr.editando td:nth-child(3) { animation-delay: 0.08s; }
+    tr.editando td:nth-child(4) { animation-delay: 0.12s; }
+    tr.editando td:nth-child(5) { animation-delay: 0.16s; }
+    tr.editando td:nth-child(6) { animation-delay: 0.2s; }
+  }
+  @keyframes campo-entra { from { opacity: 0; transform: translateY(0.75rem); } }
+  @keyframes editar-mola { from { opacity: 0; transform: scale(0.96); } }
+}
+
+/* --- Janelas: crescem do botão que as abriu (--ox/--oy), com mola; o conteúdo entra em sequência --- */
+@supports (transition-behavior: allow-discrete) and (transition-timing-function: linear(0, 1)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .modal { transform-origin: var(--ox, 50%) var(--oy, 50%); transform: scale(0.82); transition: opacity 0.14s ease-in, transform 0.18s ease-in, overlay 0.18s allow-discrete, display 0.18s allow-discrete; }
+    .modal[open] { transform: none; transition: opacity 0.2s var(--ease), transform 0.65s var(--mola), overlay 0.18s allow-discrete, display 0.18s allow-discrete; }
+    @starting-style { .modal[open] { opacity: 0; transform: scale(0.82); } }
+    .modal::backdrop { backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); transition: opacity 0.2s ease-in, backdrop-filter 0.2s ease-in, overlay 0.2s allow-discrete, display 0.2s allow-discrete; }
+    .modal[open]::backdrop { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity 0.3s ease-out, backdrop-filter 0.4s ease-out, overlay 0.2s allow-discrete, display 0.2s allow-discrete; }
+    @starting-style { .modal[open]::backdrop { backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); } }
+    .modal[open] > * { animation: campo-entra 0.6s var(--mola-leve) both; }
+    .modal[open] > :nth-child(2) { animation-delay: 0.05s; }
+    .modal[open] > :nth-child(3) { animation-delay: 0.1s; }
+    .modal[open] > :nth-child(4) { animation-delay: 0.15s; }
+    .modal[open] > :nth-child(n+5) { animation-delay: 0.2s; }
+    @media (max-width: 560px) {
+      .modal:not(.modal-pequeno) { transform-origin: 50% 100%; transform: translateY(100%); }
+      .modal:not(.modal-pequeno)[open] { transform: none; transition: transform 0.6s var(--mola-leve), overlay 0.2s allow-discrete, display 0.2s allow-discrete; }
+    }
+  }
+}

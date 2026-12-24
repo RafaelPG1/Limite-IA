@@ -57,7 +57,10 @@
     const d = new Date(t);
     return dois(d.getDate()) + '/' + dois(d.getMonth() + 1) + '/' + d.getFullYear() + ', ' + dois(d.getHours()) + ':' + dois(d.getMinutes());
   }
-  function abrirDialogo(d) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
+  function abrirDialogo(d) {
+    if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+    if (typeof window.origemDaJanela === 'function') window.origemDaJanela(d);
+  }
   function fecharDialogo(d) { if (typeof d.close === 'function') d.close(); else d.removeAttribute('open'); }
 
   function avisar() { window.dispatchEvent(new CustomEvent('registros:notas')); }
