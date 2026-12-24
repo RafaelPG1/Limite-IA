@@ -647,12 +647,24 @@
     atualizarResumo(new Date());
   });
 
+  /* ---------- Celular: nunca abrir o teclado sozinho ---------- */
+  // No toque, o teclado só abre quando a pessoa toca num campo de texto. No computador o foco automático continua.
+  const TOQUE = window.matchMedia ? window.matchMedia('(pointer: coarse)') : { matches: false };
+  function foco(campo) { if (!TOQUE.matches && campo) campo.focus(); }
+  // showModal() foca o primeiro campo do diálogo; no toque o campo fica "somente leitura" por um instante, para o teclado não abrir.
+  function abrirModal(d) {
+    const campos = TOQUE.matches ? Array.prototype.slice.call(d.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea')).filter(function (c) { return !c.readOnly; }) : [];
+    campos.forEach(function (c) { c.readOnly = true; });
+    if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+    if (campos.length) { if (campos.indexOf(document.activeElement) !== -1) document.activeElement.blur(); campos.forEach(function (c) { c.readOnly = false; }); }
+  }
+
   /* ---------- Novo registro: o formulário abre e fecha pelo botão ---------- */
   function abrirFormNovo(abrir) {
     el.novoCaixa.classList.toggle('aberto', abrir);
     if (abrir) el.novoCaixa.removeAttribute('inert'); else el.novoCaixa.setAttribute('inert', '');
     el.abrirNovo.setAttribute('aria-expanded', String(abrir));
-    if (abrir) setTimeout(function () { el.nome.focus(); }, 120);
+    if (abrir) setTimeout(function () { foco(el.nome); }, 120);
   }
   el.abrirNovo.addEventListener('click', function () { abrirFormNovo(!el.novoCaixa.classList.contains('aberto')); });
 
@@ -745,7 +757,7 @@
         historico = H.remover(historico, e);
         if (armazenamento) H.salvar(armazenamento, historico);
         desenharHistorico();
-        if (!historico.length) el.histTexto.focus();
+        if (!historico.length) foco(el.histTexto);
       });
       li.appendChild(apagar);
       el.histLista.appendChild(li);
@@ -762,8 +774,8 @@
   function abrirHistorico() {
     podarHistorico();
     desenharHistorico();
-    if (typeof el.hist.showModal === 'function') el.hist.showModal(); else el.hist.setAttribute('open', '');
-    el.histTexto.focus();
+    abrirModal(el.hist);
+    foco(el.histTexto);
   }
 
   function fecharHistorico() {
@@ -792,7 +804,7 @@
       if (armazenamento) H.salvar(armazenamento, historico);
       fecharConfirmacao();
       desenharHistorico();
-      el.histTexto.focus();
+      foco(el.histTexto);
     });
     setInterval(podarHistorico, 60000);
   } else {
@@ -927,7 +939,7 @@
     registrarNovo(res.registro);
     el.form.reset();
     filtro = 'todos';
-    el.nome.focus();
+    foco(el.nome);
   });
 
   /* ---------- Máscaras: horário (HH:MM) e data (DD/MM/AAAA) ---------- */
@@ -1017,7 +1029,7 @@
     if (!reg) return;
     const nova = montarLinhaEdicao(reg);
     tr.replaceWith(nova);
-    nova.querySelector('input').focus();
+    foco(nova.querySelector('input'));
   }
 
   // Mudou o horário e a data ficou como estava: o mesmo horário pode valer para outro dia, então
@@ -1129,7 +1141,7 @@
     atualizarVazio();
     ultimoExcluido = { registro: res.removido, indice: res.indice, notas: notasDe() ? notasDe().tirar(res.removido.id) : [] };
     mostrarToast('Excluído: ' + res.removido.nome);
-    el.nome.focus();
+    foco(el.nome);
   }
 
   el.corpo.addEventListener('click', function (ev) {
@@ -1249,8 +1261,8 @@
       '. Horário vazio não muda nada, a não ser que você ligue "Apagar o horário se vazio"; no estado, escolha "Não mudar" ou "Nenhum" (apaga). Nome, projeto e observações não mudam.';
     atualizarDiaLote();
     setTimeout(atualizarModoLote, 0); // depois do reset do formulário
-    if (typeof lote.dlg.showModal === 'function') lote.dlg.showModal(); else lote.dlg.setAttribute('open', '');
-    lote.horario.focus();
+    abrirModal(lote.dlg);
+    foco(lote.horario);
   }
 
   function fecharLote() {

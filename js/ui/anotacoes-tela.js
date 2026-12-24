@@ -257,8 +257,11 @@
     el.texto.value = ''; el.fTexto.value = '';
     atualizarContador();
     desenhar();
+    // No celular o teclado só abre quando a pessoa toca no campo.
+    const toque = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (toque) el.texto.readOnly = true;
     abrirDialogo(dlg);
-    el.texto.focus();
+    if (toque) { el.texto.blur(); el.texto.readOnly = false; } else el.texto.focus();
   }
 
   function fecharJanela() {
