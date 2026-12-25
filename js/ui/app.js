@@ -76,6 +76,10 @@
   const CHAVE_ORDEM = 'registros:ordenacao';
   let modoOrdem = 'horario';
   try { if (armazenamento && armazenamento.getItem(CHAVE_ORDEM) === 'nome') modoOrdem = 'nome'; } catch (e) { /* segue no padrão */ }
+  // Ajuste: ao mudar só o horário, trocar o dia sozinho (padrão ligado). Fica guardado neste aparelho.
+  const CHAVE_DIA_AUTO = 'registros:dia-auto';
+  let diaAuto = true;
+  try { if (armazenamento && armazenamento.getItem(CHAVE_DIA_AUTO) === '0') diaAuto = false; } catch (e) { /* segue ligado */ }
   function ordenarLista(l) { return R.ordenar(l, modoOrdem); }
 
   let lista = armazenamento ? ordenarLista(R.garantirOrdem(R.carregar(armazenamento))) : [];
@@ -86,6 +90,7 @@
   try { migrado = !!armazenamento && armazenamento.getItem(CHAVE_MIGRADO) === '1'; } catch (e) { migrado = false; }
   let historico = (H && armazenamento) ? H.podar(H.carregar(armazenamento), new Date()) : [];
   const jaAtingido = new Map(); // id -> estava verde na última conferência (para registrar a chegada)
+  let ultimoDia = null; // { id, data } para o botão do aviso de dia automático
   let ultimoExcluido = null; // { registro, indice } para o botão Desfazer
   let timerToast = null;
   let iniciado = false; // vira true depois da primeira desenhada da tela
@@ -1085,42 +1090,24 @@
     foco(nova.querySelector('input'));
   }
 
-  // Mudou o horário e a data ficou como estava: o mesmo horário pode valer para outro dia, então
-  // pergunta (se o dia sugerido for diferente do atual). Devolve true quando abriu a pergunta.
-  function perguntarDia(tr, antes, valor) {
-    const dlg = document.getElementById('escolher-dia');
-    if (!antes || !dlg) return false;
+  // Mudou o horário e a data ficou como estava: o dia passa a ser a próxima vez que o horário acontece
+  // (sem perguntar). Devolve esse dia (ISO) ou '' quando a data deve ficar como está.
+  function diaAutomatico(antes, valor) {
+    if (!antes || !diaAuto) return '';
     const agora = new Date();
     const horario = R.normalizarHorario(valor('horario'));
     const dataCampo = R.normalizarData(valor('data'), agora);
-    if (!horario || horario === antes.horario || !dataCampo || dataCampo !== antes.data) return false;
+    if (!horario || horario === antes.horario || !dataCampo || dataCampo !== antes.data) return '';
     const sugerida = R.proximaData(horario, agora);
-    if (sugerida === antes.data) return false;
-    const tela = function (iso) { return R.dataParaTela(iso, agora); };
-    document.getElementById('dia-texto').textContent = 'O horário mudou de ' + (antes.horario || 'sem horário') + ' para ' + horario +
-      '. Este horário vale para o dia ' + tela(antes.data) + ' (como estava) ou para o dia ' + tela(sugerida) + ' (a próxima vez que ele acontece)? Para outro dia, volte e digite a data.';
-    const manter = document.getElementById('dia-manter'), usar = document.getElementById('dia-usar'), voltar = document.getElementById('dia-voltar');
-    manter.textContent = 'Dia ' + tela(antes.data);
-    usar.textContent = 'Dia ' + tela(sugerida);
-    function fechar() {
-      manter.onclick = usar.onclick = voltar.onclick = null;
-      dlg.onclose = null;
-      if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
-    }
-    manter.onclick = function () { fechar(); salvarEdicao(tr, antes.data); };
-    usar.onclick = function () { fechar(); salvarEdicao(tr, sugerida); };
-    voltar.onclick = function () { fechar(); const c = tr.querySelector('input[name="data"]'); if (c) c.focus(); };
-    dlg.onclose = function () { manter.onclick = usar.onclick = voltar.onclick = null; };
-    abrirModal(dlg);
-    usar.focus(); // Enter confirma o próximo dia; Esc ou "Voltar" deixam digitar outra data
-    return true;
+    return sugerida === antes.data ? '' : sugerida;
   }
 
   function salvarEdicao(tr, diaEscolhido) {
     const id = tr.dataset.id;
     const valor = function (nome) { return tr.querySelector('input[name="' + nome + '"]').value; };
     const antes = achar(id);
-    if (!diaEscolhido && perguntarDia(tr, antes, valor)) return;
+    const auto = diaEscolhido ? '' : diaAutomatico(antes, valor);
+    diaEscolhido = diaEscolhido || auto;
     const res = R.editarRegistro(lista, id, {
       nome: valor('nome'),
       projeto: valor('projeto'),
@@ -1150,6 +1137,11 @@
     atualizarResumo(new Date());
     nova.querySelector('[data-acao="editar"]').focus();
     mostrarLinha(res.registro.id);
+    if (auto) {
+      const hoje = new Date();
+      mostrarToast('Horário vale para o dia ' + R.dataParaTela(auto, hoje) + '.', 'Mudar para ' + R.dataParaTela(antes.data, hoje));
+      ultimoDia = { id: res.registro.id, data: antes.data };
+    }
   }
 
   function cancelarEdicao(tr) {
@@ -1183,6 +1175,17 @@
     abrirModal(dlg);
     cancelar.focus();
   }
+
+  (function () {
+    const dlg = document.getElementById('ajustes'), sw = document.getElementById('aj-dia-auto');
+    document.getElementById('abrir-ajustes').addEventListener('click', function () { sw.checked = diaAuto; abrirModal(dlg); });
+    sw.addEventListener('change', function () {
+      diaAuto = sw.checked;
+      try { if (armazenamento) armazenamento.setItem(CHAVE_DIA_AUTO, diaAuto ? '1' : '0'); } catch (e) { /* só vale nesta sessão */ }
+    });
+    document.getElementById('aj-fechar').addEventListener('click', function () { dlg.close(); });
+    dlg.addEventListener('click', function (ev) { if (ev.target === dlg) dlg.close(); });
+  })();
 
   function excluirAgora(tr) {
     if (!tr.isConnected) return;
@@ -1363,7 +1366,9 @@
   });
 
   /* ---------- Desfazer exclusão ---------- */
-  function mostrarToast(mensagem) {
+  function mostrarToast(mensagem, rotulo) {
+    ultimoDia = null;
+    el.desfazer.textContent = rotulo || 'Desfazer';
     el.toastTexto.textContent = mensagem;
     clearTimeout(timerSaidaToast);
     el.toast.classList.remove('saindo');
@@ -1375,6 +1380,7 @@
   let timerSaidaToast = null;
   function esconderToast() {
     ultimoExcluido = null;
+    ultimoDia = null;
     if (el.toast.hidden || el.toast.classList.contains('saindo')) return;
     if (SEM_MOVIMENTO.matches) { el.toast.hidden = true; return; }
     el.toast.classList.add('saindo'); // sai em 180 ms (mais rápido que entra)
@@ -1382,6 +1388,20 @@
   }
 
   el.desfazer.addEventListener('click', function () {
+    if (ultimoDia) { // volta o dia que o registro tinha antes da edição
+      const d = ultimoDia, reg = achar(d.id);
+      esconderToast();
+      if (!reg) return;
+      const res = R.editarRegistro(lista, d.id, { nome: reg.nome, projeto: reg.projeto, horario: reg.horario,
+        data: R.dataParaTela(d.data, new Date()), estado: reg.estado, obs: reg.obs });
+      if (!res.ok) return;
+      aplicarLista(ordenarLista(res.lista)); // aplicarLista compara com a lista antiga e atualiza a linha
+      persistir();
+      enviarGravar(res.registro);
+      jaAtingido.set(res.registro.id, false);
+      atualizarResumo(new Date());
+      return;
+    }
     if (!ultimoExcluido) return;
     const item = ultimoExcluido;
     const restaurada = R.restaurarRegistro(lista, item.registro, item.indice);

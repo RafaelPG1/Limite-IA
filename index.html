@@ -60,6 +60,9 @@
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 105.5-5.5c-1.7 0-3.2.8-4.2 2M2.5 2.8v2.4h2.4M8 5v3.2l2 1.3"/></svg>
           Histórico
         </button>
+        <button type="button" id="abrir-ajustes" class="botao botao-contorno" aria-haspopup="dialog" aria-label="Ajustes" title="Ajustes">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.5"/><circle cx="6" cy="11.5" r="1.5"/></svg>
+        </button>
         <button type="button" id="sair" class="botao botao-contorno" title="Trancar com a senha">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5H3.5v11H6M10 5l3 3-3 3M13 8H6.5"/></svg>
           Sair
@@ -255,6 +258,17 @@
     </div>
   </dialog>
 
+  <dialog id="ajustes" class="modal modal-pequeno" aria-labelledby="aj-titulo">
+    <div class="modal-topo"><h2 id="aj-titulo">Ajustes</h2></div>
+    <label class="ajuste">
+      <span class="ajuste-texto"><b>Trocar o dia sozinho</b><small>Ao mudar só o horário, o dia passa a ser a próxima vez que ele acontece. Desligado, o dia não muda: você digita a data.</small></span>
+      <input type="checkbox" id="aj-dia-auto" class="interruptor" role="switch">
+    </label>
+    <div class="modal-rodape modal-rodape-direita">
+      <button type="button" id="aj-fechar" class="botao botao-primario">Pronto</button>
+    </div>
+  </dialog>
+
   <dialog id="confirmar-excluir" class="modal modal-pequeno" aria-labelledby="exc-titulo" aria-describedby="exc-texto">
     <div class="modal-topo"><h2 id="exc-titulo">Excluir registro?</h2></div>
     <p id="exc-texto" class="conf-texto"></p>
@@ -299,16 +313,6 @@
         <button type="submit" id="ev-aplicar" class="botao botao-primario">Aplicar</button>
       </div>
     </form>
-  </dialog>
-
-  <dialog id="escolher-dia" class="modal modal-pequeno" aria-labelledby="dia-titulo" aria-describedby="dia-texto">
-    <div class="modal-topo"><h2 id="dia-titulo">Em que dia vale o novo horário?</h2></div>
-    <p id="dia-texto" class="conf-texto"></p>
-    <div class="modal-rodape modal-rodape-direita">
-      <button type="button" id="dia-voltar" class="botao botao-sutil">Voltar e escolher outra data</button>
-      <button type="button" id="dia-manter" class="botao botao-sutil"></button>
-      <button type="button" id="dia-usar" class="botao botao-primario"></button>
-    </div>
   </dialog>
 
   <script src="js/versao.js"></script>
