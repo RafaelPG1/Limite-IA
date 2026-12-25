@@ -717,9 +717,7 @@ tr.chegou td { animation: pulso-verde 1.8s var(--ease); }
   .topo { align-items: flex-start; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
+/* Animações sempre ligadas (pedido do dono do app): não seguem a opção "reduzir animações" do Windows/celular. */
 
 /* ---------- Status da sincronização ---------- */
 .sync {
@@ -1232,7 +1230,6 @@ tbody tr:not(.editando) td, tbody tr:not(.editando):hover td { background: trans
 .anel b { position: relative; font-size: 0.6875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .anel.indeterminado svg { animation: anel-gira 1s linear infinite; }
 @keyframes anel-gira { to { transform: rotate(270deg); } }
-@media (prefers-reduced-motion: reduce) { .anel.indeterminado svg { animation: none; } .anel-valor { transition: none; } }
 
 /* Seletor de estado: um campo que abre uma lista (Nenhum / LIVRE / OK). */
 .seletor-estado { position: relative; }
@@ -1269,7 +1266,6 @@ tbody tr:not(.editando) td, tbody tr:not(.editando):hover td { background: trans
 .item-estado[aria-selected="true"] { background: color-mix(in oklch, currentColor 16%, transparent); }
 .item-estado[aria-selected="true"]::after { content: "✓"; margin-inline-start: auto; padding-inline-start: 1rem; font-weight: 700; }
 @keyframes menu-estado-entra { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
-@media (prefers-reduced-motion: reduce) { .menu-estado { animation: none; } .gatilho-seta { transition: none; } }
 
 /* Editar vários: só a linha/cartão inteiro é contornado, nunca cada célula (vale no celular e no notebook). */
 .modo-selecao tbody tr.selecionado td, .modo-selecao tbody tr.selecionado td:first-child, .modo-selecao tbody tr.selecionado td:last-child { box-shadow: none; }
@@ -1291,7 +1287,6 @@ tbody tr:not(.editando) td, tbody tr:not(.editando):hover td { background: trans
 .atalho-hora:hover { background: color-mix(in oklab, var(--anel) 26%, transparent); }
 .atalho-hora:active { scale: 0.94; background: color-mix(in oklab, var(--anel) 34%, transparent); }
 .atalho-hora:focus-visible { outline: 2px solid var(--anel); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .atalho-hora { transition: none; } }
 
 /* Janelas estreitas de computador (901 a 1100px, ex.: com o DevTools aberto): colunas menores, senão "Projeto" some e o texto quebra letra por letra. */
 @media (min-width: 901px) and (max-width: 1100px) {
@@ -1381,9 +1376,6 @@ tr.salvo { animation: salvo-anel 0.9s var(--ease); }
 @keyframes sair-toast { to { opacity: 0; transform: translate(-50%, 0.5rem) scale(0.98); } }
 
 /* --- Toque: resposta imediata ao apertar botões e linhas --- */
-@media (prefers-reduced-motion: reduce) {
-  .novo-miolo, .novo-caixa, .novo-caixa.aberto { transition: none !important; }
-}
 
 .novo-caixa.sem-fechar #fechar-novo { display: none; }
 
@@ -1398,7 +1390,7 @@ tr.salvo { animation: salvo-anel 0.9s var(--ease); }
     --mola-leve: linear(0, 0.12 4%, 0.46 10%, 0.82 17%, 1.02 25%, 1.05 31%, 1.02 40%, 0.995 52%, 1.002 68%, 1);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
+  @media all {
     /* --- Botões: apertam e voltam com mola --- */
     .botao, .segmento, .filtro { transition-property: background-color, border-color, color, box-shadow, scale; transition-duration: 0.2s, 0.2s, 0.2s, 0.25s, 0.5s; transition-timing-function: var(--ease), var(--ease), ease, var(--ease), var(--mola); }
     .botao:active, .segmento:active, .filtro:active { transform: none; scale: 0.93; transition-duration: 0.2s, 0.2s, 0.2s, 0.25s, 0.09s; transition-timing-function: var(--ease), var(--ease), ease, var(--ease), ease-out; }
@@ -1444,7 +1436,7 @@ tr.salvo { animation: salvo-anel 0.9s var(--ease); }
 
 /* --- Janelas: crescem do botão que as abriu (--ox/--oy), com mola; o conteúdo entra em sequência --- */
 @supports (transition-behavior: allow-discrete) and (transition-timing-function: linear(0, 1)) {
-  @media (prefers-reduced-motion: no-preference) {
+  @media all {
     .modal { transform-origin: var(--ox, 50%) var(--oy, 50%); transform: scale(0.82); transition: opacity 0.14s ease-in, transform 0.18s ease-in, overlay 0.18s allow-discrete, display 0.18s allow-discrete; }
     .modal[open] { transform: none; transition: opacity 0.2s var(--ease), transform 0.65s var(--mola), overlay 0.18s allow-discrete, display 0.18s allow-discrete; }
     @starting-style { .modal[open] { opacity: 0; transform: scale(0.82); } }
@@ -1462,3 +1454,20 @@ tr.salvo { animation: salvo-anel 0.9s var(--ease); }
     }
   }
 }
+
+/* --- Fechar sem "travar": o que está saindo não captura toque, não ganha foco e não repete entrada --- */
+.modal:not([open]), .modal:not([open])::backdrop { pointer-events: none; }
+.modal:not([open]) > * { animation: none; }
+.novo-caixa:not(.aberto) { visibility: hidden; transition: grid-template-rows 0.3s cubic-bezier(0.4, 0, 1, 1), margin-bottom 0.3s cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 0.3s; }
+.novo-caixa.aberto { visibility: visible; }
+@supports (transition-timing-function: linear(0, 1)) {
+  /* mola dos botões mais curta: volta e para, sem ficar balançando */
+  .botao, .segmento, .filtro { transition-timing-function: var(--ease), var(--ease), ease, var(--ease), var(--mola-leve); transition-duration: 0.2s, 0.2s, 0.2s, 0.25s, 0.38s; }
+}
+
+/* --- Filtros (Todos / Livre / OK / Atingido): entram em sequência; o número que muda sobe de baixo (JS: animarContagem) --- */
+.filtro b { display: inline-block; }
+.filtros:not([hidden]) .filtro { animation: campo-entra 0.6s var(--mola-leve) both; }
+.filtros:not([hidden]) .filtro:nth-child(2) { animation-delay: 0.05s; }
+.filtros:not([hidden]) .filtro:nth-child(3) { animation-delay: 0.1s; }
+.filtros:not([hidden]) .filtro:nth-child(4) { animation-delay: 0.15s; }

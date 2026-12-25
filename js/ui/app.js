@@ -620,6 +620,18 @@
     return R.tipoEstado(reg.estado) === filtro;
   }
 
+  // Número que mudou: o novo sobe de baixo e o filtro dá um pulso com um anel na cor do estado.
+  function animarContagem(b) {
+    if (!b.animate) return;
+    b.animate([{ transform: 'translateY(0.7em) scale(0.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    const chip = b.closest('.filtro');
+    if (chip) chip.animate([
+      { scale: 1, boxShadow: '0 0 0 0 color-mix(in oklab, var(--c, var(--anel)) 60%, transparent)' },
+      { scale: 1.1, offset: 0.3 },
+      { scale: 1, boxShadow: '0 0 0 0.6rem color-mix(in oklab, var(--c, var(--anel)) 0%, transparent)' }
+    ], { duration: 560, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+  }
+
   function atualizarResumo(agora) {
     const total = lista.length;
     el.filtros.hidden = total === 0;
@@ -633,7 +645,7 @@
     });
     Object.keys(cont).forEach(function (k) {
       const b = document.getElementById('f-' + k);
-      if (b && b.textContent !== String(cont[k])) b.textContent = String(cont[k]);
+      if (b && b.textContent !== String(cont[k])) { b.textContent = String(cont[k]); animarContagem(b); }
     });
     Array.prototype.forEach.call(el.filtros.querySelectorAll('button[data-filtro]'), function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.filtro === filtro));
@@ -653,7 +665,7 @@
   });
 
   /* ---------- Movimento ---------- */
-  const SEM_MOVIMENTO = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const SEM_MOVIMENTO = { matches: false }; // animações sempre ligadas (pedido do dono do app)
   // Linha que sai: some e fecha o vão (altura), em vez de a lista "pular" para cima.
   function sairLinha(tr) {
     if (SEM_MOVIMENTO.matches || !tr.animate) { tr.remove(); return; }
